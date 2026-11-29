@@ -775,11 +775,11 @@
       priceUSD: 20,
       priceLabel: '$20 / 月',
       priceNote: '日本国内 約3,000円/月',
-      apiEquivalent: '💡 利用枠: メッセージ数制限 (3時間リセット)',
+      apiEquivalent: '💡 利用枠: メッセージ数制限 (5時間リセット＋週次上限)',
       tokenRefresh: {
         type: 'auto',
-        badge: '🔄 3時間毎にリセット',
-        desc: '3時間ローリング回復。メッセージ制限が数時間ごとに随時リセット'
+        badge: '🔄 5時間毎にリセット＋週次上限',
+        desc: '5時間ローリング回復。週次上限も適用（公式: per five-hour period / weekly limits）'
       },
       scoreBreakdown: { quota: 18, refresh: 8, agent: 32, price: 10, perk: 9 }, // 77点
       tier: 'standard',
@@ -812,8 +812,8 @@
       apiEquivalent: '💡 利用枠: Gemini Advanced ＋ 2TB Google One',
       tokenRefresh: {
         type: 'auto',
-        badge: '🔄 日次リセット制＋15RPM無料枠',
-        desc: '日次レートリセット。AI Studio 15RPM無料枠も併用可能'
+        badge: '🔄 5時間毎にリセット＋週次上限（15RPM 無料枠併用）',
+        desc: '5時間ごとに回復し週次上限で頭打ち（公式: every five hours until the weekly limit）'
       },
       scoreBreakdown: { quota: 18, refresh: 8, agent: 30, price: 10, perk: 14 }, // 80点
       tier: 'standard',
@@ -1683,6 +1683,21 @@
   }
 
   /**
+   * 除外正規化した総合%（0-100）から S〜F を返す。新評価方式（pct100-v2）専用。
+   * 既存の rankFromScore（S/A/B/C・90/75/60）は変更しない。
+   */
+  function rankFromPercent(pct) {
+    if (typeof pct !== 'number' || !isFinite(pct)) return '—';
+    if (pct >= 90) return 'S';
+    if (pct >= 80) return 'A';
+    if (pct >= 70) return 'B';
+    if (pct >= 60) return 'C';
+    if (pct >= 50) return 'D';
+    if (pct >= 40) return 'E';
+    return 'F';
+  }
+
+  /**
    * 為替レートとキャンペーン割引を評価データへ反映する。
    * - price_jpy が JSON 固定値でない場合は price_usd × exchangeRate で再計算
    * - 支払負担スコア（payment）を 90日コストから再計算し、総合点・ランクも更新
@@ -1900,6 +1915,15 @@
     // グループ内ソート（確認済みプランとは順位を混ぜない：要件2, 3）
     // score: 総合点降順 / price: 月額昇順 / name: サービス名昇順
     const sortList = (list) => {
+      // ソートキー：既定は総合点（0-100）。新方式（pct100-v2）は total_percent を同じ尺度として使う。
+      // 現行データは total_score のみを参照するため、並び順は従来と完全に同一。
+      const evalSortKey = (it) => {
+        const ei = it && it.evalInfo;
+        if (!ei) return -1;
+        if (typeof ei.total_score === 'number') return ei.total_score;
+        if (ei.evaluation_scale === 'pct100-v2' && typeof ei.total_percent === 'number') return ei.total_percent;
+        return -1;
+      };
       return list.sort((a, b) => {
         if (activeSubSort === 'name') {
           return (a.name || '').localeCompare(b.name || '', 'ja');
@@ -1910,9 +1934,7 @@
           return pA - pB;
         }
         // 既定は総合点順（未評価は末尾）
-        const sA = (a.evalInfo && typeof a.evalInfo.total_score === 'number') ? a.evalInfo.total_score : -1;
-        const sB = (b.evalInfo && typeof b.evalInfo.total_score === 'number') ? b.evalInfo.total_score : -1;
-        return sB - sA;
+        return evalSortKey(b) - evalSortKey(a);
       });
     };
 
@@ -1950,25 +1972,49 @@
      * 評価保留は「評価保留」+理由要約1行を常時表示、不足項目一覧は開閉パネル内へ。
      */
     function resolveTierRankBadge(evalInfo) {
+      // ランク記号 → badge クラスの対応（旧 S/A/B/C の出力文言は従来と同一）
+      const RANK_BADGE = {
+        S: 'rank-hero-s', A: 'rank-hero-a', B: 'rank-hero-b', C: 'rank-hero-c',
+        D: 'rank-hero-d', E: 'rank-hero-e', F: 'rank-hero-f'
+      };
+      const OLD_RANKS = ['S', 'A', 'B', 'C'];
+      const NEW_RANKS = ['S', 'A', 'B', 'C', 'D', 'E', 'F'];
+      const pendingBadge = () => ({ cssClass: 'rank-hero-pending', letter: '—', sublabel: '評価保留', ariaLabel: '評価保留' });
+
       // 評価保留は常に「—」
       if (!evalInfo || evalInfo.is_pending) {
-        return { cssClass: 'rank-hero-pending', letter: '—', sublabel: '評価保留', ariaLabel: '評価保留' };
+        return pendingBadge();
       }
-      // rank が明示されていればそれを優先。無ければ total_score から境界判定する。
+      // rank が明示されていればそれを優先。無ければ評価方式に応じて境界判定する。
+      // 新方式（pct100-v2）は S〜F、旧方式は従来どおり S/A/B/C ＋ rankFromScore。
+      const isPctScale = evalInfo.evaluation_scale === 'pct100-v2';
+      const allowed = isPctScale ? NEW_RANKS : OLD_RANKS;
       let rank = evalInfo.rank;
-      if (rank !== 'S' && rank !== 'A' && rank !== 'B' && rank !== 'C') {
-        rank = rankFromScore(evalInfo.total_score);
+      if (allowed.indexOf(rank) < 0) {
+        rank = isPctScale ? rankFromPercent(evalInfo.total_percent) : rankFromScore(evalInfo.total_score);
       }
-      if (rank === 'S') return { cssClass: 'rank-hero-s', letter: 'S', sublabel: 'ランク S', ariaLabel: 'ランクS' };
-      if (rank === 'A') return { cssClass: 'rank-hero-a', letter: 'A', sublabel: 'ランク A', ariaLabel: 'ランクA' };
-      if (rank === 'B') return { cssClass: 'rank-hero-b', letter: 'B', sublabel: 'ランク B', ariaLabel: 'ランクB' };
-      if (rank === 'C') return { cssClass: 'rank-hero-c', letter: 'C', sublabel: 'ランク C', ariaLabel: 'ランクC' };
-      return { cssClass: 'rank-hero-pending', letter: '—', sublabel: '評価保留', ariaLabel: '評価保留' };
+      if (RANK_BADGE[rank]) {
+        return {
+          cssClass: RANK_BADGE[rank],
+          letter: rank,
+          sublabel: 'ランク ' + rank,
+          ariaLabel: 'ランク' + rank
+        };
+      }
+      return pendingBadge();
     }
 
     function buildPlanRow(item, isRankedGroup) {
       const { plan, evalInfo } = item;
       const tr = document.createElement('tr');
+
+      // 4軸ラベル（旧方式 2026-10-tier-v1）。表示文言は従来と同一のまま、配点の一括管理用。
+      const SUB_AXIS_LABELS = {
+        payment: '① 支払負担 (35点): ',
+        quota: '② 利用枠仕様 (30点): ',
+        fit: '③ 用途適合機能 (25点): ',
+        continuity: '④ 制限後継続性 (10点): '
+      };
 
       // ---------- 1. サービス名 / 提供元 / 区分 / 確認状態 / ランク ----------
       const tdName = document.createElement('td');
@@ -2185,6 +2231,14 @@
         }
         evalHeader.appendChild(evalTitle);
         evalHeader.appendChild(evalScore);
+        // 新評価方式（除外正規化）のときだけ 総合%・適用最大・除外セル数を併記する。
+        // evaluation_scale が無い既存プランでは描画されず、表示は従来どおり。
+        if (evalInfo.evaluation_scale === 'pct100-v2' && typeof evalInfo.total_percent === 'number') {
+          const pctEl = document.createElement('span');
+          pctEl.className = 'tier-header-score tier-header-score-pct';
+          pctEl.textContent = `総合 ${evalInfo.total_percent.toFixed(1)}%（適用 ${evalInfo.applied_max} 点 / 除外 ${evalInfo.excluded_cells} 項目）`;
+          evalHeader.appendChild(pctEl);
+        }
         evalMainContent.appendChild(evalHeader);
 
         // キャンペーン状態（評価ボックス内でも表示）
@@ -2271,7 +2325,7 @@
         ax1.className = 'tier-axis-item';
         const ax1Lbl = document.createElement('span');
         ax1Lbl.className = 'axis-label';
-        ax1Lbl.textContent = '① 支払負担 (35点): ';
+        ax1Lbl.textContent = SUB_AXIS_LABELS.payment;
         const ax1Val = document.createElement('span');
         const pScores = evalInfo.scores ? evalInfo.scores.payment : null;
         if (pScores && pScores.score !== null) {
@@ -2307,7 +2361,7 @@
         ax2.className = 'tier-axis-item';
         const ax2Lbl = document.createElement('span');
         ax2Lbl.className = 'axis-label';
-        ax2Lbl.textContent = '② 利用枠仕様 (30点): ';
+        ax2Lbl.textContent = SUB_AXIS_LABELS.quota;
         const ax2Val = document.createElement('span');
         const qScores = evalInfo.scores ? evalInfo.scores.quota : null;
         const qScore = qScores ? qScores.score : null;
@@ -2350,7 +2404,7 @@
         ax3.className = 'tier-axis-item';
         const ax3Lbl = document.createElement('span');
         ax3Lbl.className = 'axis-label';
-        ax3Lbl.textContent = '③ 用途適合機能 (25点): ';
+        ax3Lbl.textContent = SUB_AXIS_LABELS.fit;
         const ax3Val = document.createElement('span');
         const fScore = evalInfo.scores && evalInfo.scores.fit ? evalInfo.scores.fit.score : null;
         if (fScore !== null && fScore !== undefined) {
@@ -2382,7 +2436,7 @@
         ax4.className = 'tier-axis-item';
         const ax4Lbl = document.createElement('span');
         ax4Lbl.className = 'axis-label';
-        ax4Lbl.textContent = '④ 制限後継続性 (10点): ';
+        ax4Lbl.textContent = SUB_AXIS_LABELS.continuity;
         const ax4Val = document.createElement('span');
         const cScore = evalInfo.scores && evalInfo.scores.continuity ? evalInfo.scores.continuity.score : null;
         if (cScore !== null && cScore !== undefined) {
@@ -2439,7 +2493,7 @@
             cursorNote.className = 'pending-extra-note';
             cursorNote.innerHTML = '<strong>💡 プラン状況:</strong><br>' +
               '・Cursorの新料金体系移行に伴い、現在は新規受付停止（既存のみ維持）となっています。<br>' +
-              '・新規検討の方は、確定ランク対象の <strong>Cursor Plus ()</strong> または <strong>Cursor Premium ()</strong> をご覧ください。';
+              '・新規検討の方は、確定ランク対象の <strong>Cursor Plus</strong> または <strong>Cursor Premium</strong> をご覧ください。';
             pendingBox.appendChild(cursorNote);
           }
 
