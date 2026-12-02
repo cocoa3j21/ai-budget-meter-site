@@ -118,6 +118,26 @@
           </div>
         </details>
 
+        <!-- evalv2 プレビュー（?evalv2=preview のときのみ表示・本番4軸表示は不変） -->
+        <section id="evalv2-preview-section" class="evalv2-preview-section" hidden aria-labelledby="evalv2-preview-heading">
+          <div class="evalv2-preview-banner" role="status">
+            <strong>プレビューモード</strong>（URL: <code>?evalv2=preview</code>）— 実測未取得のため数値はすべて <code>?</code>、S〜F ランクは <code>—</code>。総合%は<strong>計算しません</strong>。本番の4軸（S/A/B/C）表示は変更ありません。
+          </div>
+          <h3 id="evalv2-preview-heading" class="evalv2-preview-title">🔬 新評価方式（pct100-v2）比較表 — プレビュー</h3>
+          <p class="evalv2-preview-note">持ち・トークン（配点45%相当）は実測と同意が必要です。以下は stage119 設計に沿った項目レイアウトの確認用です。</p>
+          <ul id="evalv2-preview-legend" class="evalv2-preview-legend"></ul>
+          <div class="model-table-container evalv2-preview-table-wrap">
+            <table class="model-table evalv2-preview-table" aria-label="pct100-v2 プレビュー比較表（数値未確定）">
+              <thead>
+                <tr id="evalv2-preview-head-row">
+                  <th scope="col" class="evalv2-preview-sticky-col">評価項目</th>
+                </tr>
+              </thead>
+              <tbody id="evalv2-preview-table-body"></tbody>
+            </table>
+          </div>
+        </section>
+
         <!-- サブスク比較テーブルコンテナ（4列スリム構成） -->
         <div class="model-table-container">
           <table class="model-table sub-table" aria-label="主要AI月額定額プラン比較表">

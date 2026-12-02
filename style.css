@@ -4049,7 +4049,87 @@ body.dark-theme .sub-provider-tag {
 
 .rank-hero-f { background: #991b1b; color: #fef2f2; }
 
+/* evalv2 プレビュー（?evalv2=preview のみ表示） */
+.evalv2-preview-section {
+  margin: 0 0 1.25rem;
+  padding: 1rem 1.1rem;
+  border: 1px dashed var(--border-muted, #475569);
+  border-radius: 10px;
+  background: var(--surface-elevated, rgba(30, 41, 59, 0.45));
+}
 
+.evalv2-preview-banner {
+  font-size: 0.9rem;
+  line-height: 1.5;
+  margin-bottom: 0.75rem;
+  color: var(--text-secondary, #cbd5e1);
+}
+
+.evalv2-preview-title {
+  font-size: 1.05rem;
+  margin: 0 0 0.35rem;
+}
+
+.evalv2-preview-note {
+  font-size: 0.85rem;
+  margin: 0 0 0.65rem;
+  color: var(--text-muted, #94a3b8);
+}
+
+.evalv2-preview-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+  list-style: none;
+  padding: 0;
+  margin: 0 0 0.75rem;
+  font-size: 0.82rem;
+}
+
+.evalv2-preview-legend li {
+  margin: 0;
+}
+
+.evalv2-preview-table-wrap {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.evalv2-preview-table .evalv2-preview-sticky-col {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  min-width: 11rem;
+  background: var(--table-sticky-bg, #1e293b);
+}
+
+.evalv2-preview-table .evalv2-band-row td {
+  font-weight: 600;
+  background: var(--band-row-bg, rgba(51, 65, 85, 0.35));
+}
+
+.evalv2-preview-table .evalv2-preview-unknown {
+  font-family: ui-monospace, monospace;
+  color: var(--text-muted, #94a3b8);
+}
+
+.evalv2-preview-table .evalv2-summary-row td {
+  border-top: 2px solid var(--border-muted, #475569);
+  font-weight: 600;
+}
+
+body.theme-light .evalv2-preview-section {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+}
+
+body.theme-light .evalv2-preview-table .evalv2-preview-sticky-col {
+  background: #f1f5f9;
+}
+
+body.theme-light .evalv2-preview-table .evalv2-band-row td {
+  background: #e2e8f0;
+}
 
 /* モバイル最適化：ランクヒーローレター */
 

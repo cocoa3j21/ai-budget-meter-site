@@ -23,6 +23,63 @@
   const DEFAULT_RATE = 155;
   const FETCH_TIMEOUT_MS = 8000;
 
+  /** B案: URL に ?evalv2=preview があるときだけ S〜F 比較表プレビューを表示（採点・tier データは不変） */
+  const evalv2PreviewMode = (() => {
+    try {
+      return new URLSearchParams(window.location.search).get('evalv2') === 'preview';
+    } catch (_) {
+      return false;
+    }
+  })();
+
+  /** pct100-v2 プレビュー行定義（表示のみ・点数は算出しない） */
+  const EVALV2_PREVIEW_BANDS = [
+    {
+      bandLabel: '実測（要同意）',
+      rows: [{ label: '持ち・トークン（配点45%相当・未確定）' }]
+    },
+    {
+      bandLabel: 'TOP帯',
+      rows: [
+        { label: '持ち (最大12)' },
+        { label: 'トークン (最大8)' },
+        { label: '回復周期 (最大6)' },
+        { label: '効率 (最大6)' },
+        { label: 'モデル性能 (最大8)' }
+      ]
+    },
+    {
+      bandLabel: 'STANDARD帯',
+      rows: [
+        { label: '持ち (最大9)' },
+        { label: 'トークン (最大6)' },
+        { label: '回復周期 (最大5)' },
+        { label: '効率 (最大5)' },
+        { label: 'モデル性能 (最大5)' }
+      ]
+    },
+    {
+      bandLabel: 'LIGHT帯',
+      rows: [
+        { label: '持ち (最大6)' },
+        { label: 'トークン (最大4)' },
+        { label: '回復周期 (最大3)' },
+        { label: '効率 (最大3)' },
+        { label: 'モデル性能 (最大4)' }
+      ]
+    },
+    {
+      bandLabel: '共通',
+      rows: [
+        { label: '安定性 (最大3)' },
+        { label: '契約 (最大2)' },
+        { label: '特典 (最大2)' },
+        { label: 'セール (最大2)' },
+        { label: '柔軟性 (最大1)' }
+      ]
+    }
+  ];
+
   // 価格値の厳格なパースとバリデーション（要件1：型と空欄を厳格検証・Number()の罠排除）
   function parseStrictPrice(raw, allowZero = false) {
     // boolean, null, undefined は即時拒否
@@ -1743,7 +1800,8 @@
     }
 
     // 総合点を4軸合計から再計算（配点・境界は不変）
-    if (evalInfo.scores && !evalInfo.is_pending) {
+    // pct100-v2（S〜F）は4軸合計での再計算を行わない（total_percent / rank を保持）
+    if (evalInfo.scores && !evalInfo.is_pending && evalInfo.evaluation_scale !== 'pct100-v2') {
       let total = 0;
       let hasAll = true;
       ['payment', 'quota', 'fit', 'continuity'].forEach(k => {
@@ -1920,8 +1978,8 @@
       const evalSortKey = (it) => {
         const ei = it && it.evalInfo;
         if (!ei) return -1;
-        if (typeof ei.total_score === 'number') return ei.total_score;
         if (ei.evaluation_scale === 'pct100-v2' && typeof ei.total_percent === 'number') return ei.total_percent;
+        if (typeof ei.total_score === 'number') return ei.total_score;
         return -1;
       };
       return list.sort((a, b) => {
@@ -2098,7 +2156,7 @@
           rankWrap.classList.add('is-pending');
         } else {
           const rankPart = item.rankDisplay ? item.rankDisplay : '';
-          const scorePart = evalInfo.total_score !== null ? ` ${evalInfo.total_score.toFixed(2)}点` : '';
+          const scorePart = (typeof evalInfo.total_score === 'number') ? ` ${evalInfo.total_score.toFixed(2)}点` : '';
           rankMeta.textContent = `${rankPart}${scorePart}`.trim();
         }
         rankWrap.appendChild(rankMeta);
@@ -2641,6 +2699,112 @@
     appendGroup('🎯 ランク確定プラン（独自コスパ評価・総合点順）', '【共通注記】4軸の公開情報に基づく独自指標です。各AIモデルの知能・生成コード品質は含みません。', 'ranked-group-row', rankedItems);
     appendGroup('📋 評価保留・未確認プラン（確認待ち）', '4軸のいずれかが未確認、または公式資料間で表記相違があるため、S/A/B/Cランクには含めません。', 'unverified-group-row', pendingItems);
     dom.subTableBody.appendChild(frag);
+    renderEvalv2Preview();
+  }
+
+  /**
+   * B案プレビュー: ?evalv2=preview 時のみ、全セル ?・ランク — の比較表を描画（total_percent は計算しない）
+   */
+  function renderEvalv2Preview() {
+    const section = document.getElementById('evalv2-preview-section');
+    const headRow = document.getElementById('evalv2-preview-head-row');
+    const tbody = document.getElementById('evalv2-preview-table-body');
+    const legendEl = document.getElementById('evalv2-preview-legend');
+    if (!section || !headRow || !tbody) return;
+
+    if (!evalv2PreviewMode) {
+      section.hidden = true;
+      return;
+    }
+    section.hidden = false;
+
+    const boundaries = tierEvaluationData && tierEvaluationData.rank_boundaries_v2;
+    if (legendEl) {
+      legendEl.textContent = '';
+      const order = ['S', 'A', 'B', 'C', 'D', 'E', 'F', 'pending'];
+      if (boundaries && typeof boundaries === 'object') {
+        order.forEach((key) => {
+          if (typeof boundaries[key] !== 'string') return;
+          const li = document.createElement('li');
+          const label = key === 'pending' ? '保留' : key;
+          li.textContent = `${label}: ${boundaries[key]}`;
+          legendEl.appendChild(li);
+        });
+      } else {
+        const li = document.createElement('li');
+        li.textContent = 'rank_boundaries_v2: 要確認（JSON 未定義）';
+        legendEl.appendChild(li);
+      }
+    }
+
+    const plans = subscriptionPlans.slice().sort((a, b) =>
+      (a.name || '').localeCompare(b.name || '', 'ja')
+    );
+
+    while (headRow.children.length > 1) {
+      headRow.removeChild(headRow.lastChild);
+    }
+    plans.forEach((plan) => {
+      const th = document.createElement('th');
+      th.scope = 'col';
+      th.textContent = plan.name || plan.id || '—';
+      headRow.appendChild(th);
+    });
+
+    tbody.textContent = '';
+    const frag = document.createDocumentFragment();
+    const colCount = plans.length + 1;
+
+    const appendUnknownRow = (label, rowClass) => {
+      const tr = document.createElement('tr');
+      if (rowClass) tr.className = rowClass;
+      const th = document.createElement('th');
+      th.scope = 'row';
+      th.className = 'evalv2-preview-sticky-col';
+      th.textContent = label;
+      tr.appendChild(th);
+      plans.forEach(() => {
+        const td = document.createElement('td');
+        td.className = 'evalv2-preview-unknown';
+        td.textContent = '?';
+        tr.appendChild(td);
+      });
+      frag.appendChild(tr);
+    };
+
+    EVALV2_PREVIEW_BANDS.forEach((band) => {
+      const bandTr = document.createElement('tr');
+      bandTr.className = 'evalv2-band-row';
+      const bandTd = document.createElement('td');
+      bandTd.colSpan = colCount;
+      bandTd.textContent = band.bandLabel;
+      bandTr.appendChild(bandTd);
+      frag.appendChild(bandTr);
+      band.rows.forEach((row) => appendUnknownRow(row.label));
+    });
+
+    ['適用最大', '除外数', '総合%', 'ランク (S〜F)'].forEach((label) => {
+      const tr = document.createElement('tr');
+      tr.className = 'evalv2-summary-row';
+      const th = document.createElement('th');
+      th.scope = 'row';
+      th.className = 'evalv2-preview-sticky-col';
+      th.textContent = label;
+      tr.appendChild(th);
+      plans.forEach(() => {
+        const td = document.createElement('td');
+        if (label.indexOf('ランク') === 0) {
+          td.textContent = '—';
+        } else {
+          td.className = 'evalv2-preview-unknown';
+          td.textContent = '?';
+        }
+        tr.appendChild(td);
+      });
+      frag.appendChild(tr);
+    });
+
+    tbody.appendChild(frag);
   }
 
   function switchMode(mode) {
