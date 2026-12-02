@@ -1755,6 +1755,37 @@
   }
 
   /**
+   * 【ステージ169 B'】プレビュー判定。`?evalv2=preview` のときだけ true。
+   * 実測が未取得の間は数値を確定させない（未計測は「?」表示）。採点式は変更しない。
+   */
+  function isEvalv2Preview() {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      return params.get('evalv2') === 'preview';
+    } catch (e) {
+      return false;
+    }
+  }
+
+  /**
+   * 【ステージ169 B'】プレビュー用の固定バナー（S〜Fの凡例と「?」の意味）。
+   * プレビュー時のみ表示し、通常表示には一切影響しない（position:fixed のためレイアウト非干渉）。
+   */
+  function ensureEvalv2PreviewBanner() {
+    if (!isEvalv2Preview()) return;
+    if (document.getElementById('evalv2-preview-banner')) return;
+    const bar = document.createElement('div');
+    bar.id = 'evalv2-preview-banner';
+    bar.setAttribute('role', 'note');
+    bar.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:9999;padding:8px 12px;' +
+      'background:#111827;color:#f9fafb;font-size:12px;line-height:1.5;border-top:2px solid #f59e0b;';
+    bar.textContent = 'S〜Fプレビュー（実測未取得・数値は未確定）: ' +
+      'S 90%以上 / A 80〜90 / B 70〜80 / C 60〜70 / D 50〜60 / E 40〜50 / F 40%未満。' +
+      '「?」は未計測（実測後に確定）です。解除はURLの ?evalv2=preview を外してください。';
+    (document.body || document.documentElement).appendChild(bar);
+  }
+
+  /**
    * 為替レートとキャンペーン割引を評価データへ反映する。
    * - price_jpy が JSON 固定値でない場合は price_usd × exchangeRate で再計算
    * - 支払負担スコア（payment）を 90日コストから再計算し、総合点・ランクも更新
@@ -2156,7 +2187,12 @@
           rankWrap.classList.add('is-pending');
         } else {
           const rankPart = item.rankDisplay ? item.rankDisplay : '';
-          const scorePart = (typeof evalInfo.total_score === 'number') ? ` ${evalInfo.total_score.toFixed(2)}点` : '';
+          // 【ステージ169 B'】プレビュー時は総合%表示に切り替え、未計測は「?」（数値は捏造しない）
+          const scorePart = isEvalv2Preview()
+            ? (typeof evalInfo.total_percent === 'number'
+              ? ` ${evalInfo.total_percent.toFixed(1)}%`
+              : ' 総合 ?%')
+            : ((typeof evalInfo.total_score === 'number') ? ` ${evalInfo.total_score.toFixed(2)}点` : '');
           rankMeta.textContent = `${rankPart}${scorePart}`.trim();
         }
         rankWrap.appendChild(rankMeta);
@@ -2916,6 +2952,7 @@
    */
   function init() {
     initDom();
+    ensureEvalv2PreviewBanner();  // ステージ169 B': ?evalv2=preview のときだけS〜F凡例を表示
     initTheme();
     loadSettingsAndCache();
     loadTierData();
