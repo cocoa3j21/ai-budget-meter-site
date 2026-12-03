@@ -2204,7 +2204,9 @@
         } else {
           positionBadge.classList.add('pos-other');
         }
-        rankWrap.appendChild(positionBadge);
+        if (rankText) {
+          rankWrap.appendChild(positionBadge);
+        }
 
         // 評価保留は「評価保留」を1回だけ表示する（sublabel との二重表示を解消）
         const rankMeta = document.createElement('span');
@@ -2213,14 +2215,13 @@
           rankMeta.textContent = '評価保留';
           rankWrap.classList.add('is-pending');
         } else {
-          const rankPart = item.rankDisplay ? item.rankDisplay : '';
-          // 【ステージ169 B'】プレビュー時は総合%表示に切り替え、未計測は「?」（数値は捏造しない）
+          // 順位は sub-position-badge にのみ表示（rankMeta へ重ねると「1位」が二重になる）
           const scorePart = isEvalv2Preview()
             ? (typeof evalInfo.total_percent === 'number'
-              ? ` ${evalInfo.total_percent.toFixed(1)}%`
-              : ' 総合 ?%')
-            : ((typeof evalInfo.total_score === 'number') ? ` ${evalInfo.total_score.toFixed(2)}点` : '');
-          rankMeta.textContent = `${rankPart}${scorePart}`.trim();
+              ? `${evalInfo.total_percent.toFixed(1)}%`
+              : '総合 ?%')
+            : ((typeof evalInfo.total_score === 'number') ? `${evalInfo.total_score.toFixed(2)}点` : '');
+          rankMeta.textContent = scorePart;
         }
         rankWrap.appendChild(rankMeta);
 
