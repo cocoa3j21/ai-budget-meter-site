@@ -20,19 +20,24 @@
       <div class="top-controls">
         <button id="theme-toggle-btn" class="btn btn-secondary btn-sm theme-btn" type="button" aria-label="テーマ切り替え" title="ダークテーマ / ライトテーマを切り替えます">🌙 ダークテーマ</button>
         <details class="exchange-rate-box" id="exchange-rate-box">
-          <summary class="exchange-rate-summary">為替レート 表示設定 ▼</summary>
-          <label for="exchange-rate-input" class="exchange-label">為替レート:</label>
-          <div class="input-with-unit rate-input-wrapper">
-            <input
-              type="number"
-              id="exchange-rate-input"
-              class="form-control form-control-sm"
-              value="155"
-              min="50"
-              max="500"
-              step="1"
-            >
-            <span class="unit-text">円/$</span>
+          <summary class="exchange-rate-summary">
+            <span class="exchange-rate-summary-label">為替レート 表示設定</span>
+            <span class="exchange-rate-summary-icon" aria-hidden="true">▼</span>
+          </summary>
+          <div class="exchange-rate-panel">
+            <label for="exchange-rate-input" class="exchange-label">為替レート:</label>
+            <div class="input-with-unit rate-input-wrapper">
+              <input
+                type="number"
+                id="exchange-rate-input"
+                class="form-control form-control-sm"
+                value="155"
+                min="50"
+                max="500"
+                step="1"
+              >
+              <span class="unit-text">円/$</span>
+            </div>
           </div>
         </details>
       </div>

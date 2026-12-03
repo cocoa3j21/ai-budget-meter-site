@@ -373,21 +373,66 @@ body {
 
 
 .exchange-rate-box {
-
-  display: flex;
-
-  align-items: center;
-
-  gap: 8px;
-
-  background: var(--color-surface-sub);
-
-  padding: 6px 12px;
-
   border-radius: var(--radius-md);
-
   border: 1px solid var(--color-border);
+  background: var(--color-surface-sub);
+  overflow: hidden;
+}
 
+.exchange-rate-summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--color-text-main);
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+  transition: background var(--transition-fast);
+}
+
+.exchange-rate-summary::-webkit-details-marker {
+  display: none;
+}
+
+.exchange-rate-summary::marker {
+  content: '';
+}
+
+.exchange-rate-summary:hover {
+  background: var(--color-border);
+}
+
+.exchange-rate-summary-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.exchange-rate-summary-icon {
+  flex: 0 0 auto;
+  font-size: 0.7rem;
+  color: var(--color-text-muted);
+  transition: transform var(--transition-fast);
+}
+
+.exchange-rate-box[open] > .exchange-rate-summary .exchange-rate-summary-icon {
+  transform: rotate(180deg);
+}
+
+.exchange-rate-panel {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--color-border);
+}
+
+body.dark-theme .exchange-rate-summary:hover {
+  background: #334155;
 }
 
 
