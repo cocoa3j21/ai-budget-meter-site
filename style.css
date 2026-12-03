@@ -4240,6 +4240,11 @@ body.dark-theme .sub-provider-tag {
 .rank-hero-f { background: #991b1b; color: #fef2f2; }
 
 /* evalv2 プレビュー（?evalv2=preview のみ表示） */
+.evalv2-preview-section[hidden],
+.evalv2-preview-card-section[hidden] {
+  display: none;
+}
+
 .evalv2-preview-section {
   margin: 0 0 1.25rem;
   padding: 1rem 1.1rem;

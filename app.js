@@ -2953,8 +2953,24 @@
   /**
    * B案プレビュー: ?evalv2=preview 時のみ、全セル ?・ランク — の比較表を描画（total_percent は計算しない）
    */
+  function setEvalv2PreviewCardsSectionVisible(show) {
+    const section = document.getElementById('evalv2-preview-cards');
+    if (!section) return;
+    section.hidden = !show;
+  }
+
   function renderEvalv2Preview() {
     const section = document.getElementById('evalv2-preview-section');
+    if (!section) return;
+
+    if (!evalv2PreviewMode) {
+      section.hidden = true;
+      return;
+    }
+    section.hidden = false;
+    bindEvalv2PreviewBandTabs();
+    setEvalv2PreviewActiveBandTab('top');
+
     const legendEl = document.getElementById('evalv2-preview-legend');
     const previewSlots = [];
     EVALV2_PREVIEW_TAB_BANDS.forEach((tab) => {
@@ -2967,13 +2983,15 @@
         });
       });
     });
-    if (!section || previewSlots.some((s) => !s.headerRow || !s.tbody)) return;
-
-    if (!evalv2PreviewMode) {
-      section.hidden = true;
+    if (previewSlots.some((s) => !s.headerRow || !s.tbody)) {
+      if (legendEl) {
+        legendEl.textContent = '';
+        const li = document.createElement('li');
+        li.textContent = 'プレビュー表の DOM が不完全です（index.html と app.js の同期を確認してください）';
+        legendEl.appendChild(li);
+      }
       return;
     }
-    section.hidden = false;
 
     const boundaries = tierEvaluationData && tierEvaluationData.rank_boundaries_v2;
     if (legendEl) {
@@ -3007,9 +3025,6 @@
       appendEvalv2PreviewPlanRows(slot.tbody, groupPlans, slot.tabId);
     });
 
-    bindEvalv2PreviewBandTabs();
-    setEvalv2PreviewActiveBandTab('top');
-
     renderEvalv2PreviewCards(); // 【ステージ171】カード型ランキングUI（?evalv2=preview のときのみ有効）
 
     // カード表示トグル（通常URLでも切り替え可能）
@@ -3021,12 +3036,12 @@
         const grid = cardsSection ? cardsSection.querySelector('.evalv2-cards-grid') : null;
         const tableContainer = document.querySelector('.model-table-container > table.sub-table')?.parentElement;
         if (e.target.checked) {
-          if (cardsSection) cardsSection.hidden = false;
+          setEvalv2PreviewCardsSectionVisible(true);
           if (grid) grid.style.display = 'flex';
           if (tableContainer) tableContainer.classList.add('card-view-active');
           renderEvalv2PreviewCards();
         } else {
-          if (cardsSection) cardsSection.hidden = true;
+          if (!evalv2PreviewMode) setEvalv2PreviewCardsSectionVisible(false);
           if (grid) grid.style.display = 'none';
           if (tableContainer) tableContainer.classList.remove('card-view-active');
         }
@@ -3052,10 +3067,10 @@
 
     // プレビューURL または カード表示トグル のどちらかが有効なときだけ表示
     if (!isPreview && !isToggled) {
-      section.hidden = true;
+      setEvalv2PreviewCardsSectionVisible(false);
       return;
     }
-    section.hidden = false;
+    setEvalv2PreviewCardsSectionVisible(true);
 
     const grid = section.querySelector('.evalv2-cards-grid');
     if (!grid) return;
