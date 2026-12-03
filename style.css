@@ -1604,9 +1604,199 @@ body {
 
 }
 
+/* ==========================================================================
+   【ステージ171】カード型ランキングUI（evalv2プレビュー）
+   横長カード：1行目=順位・プラン名・総合・ランク／2行目=主力枠・軽量枠・長持ち・月額・課金方式
+   モバイルでは下段を縦積み。横スクロールを作らない。
+   ========================================================================== */
+
+.evalv2-preview-card-section {
+  margin-top: 16px;
+}
+
+.evalv2-cards-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.evalv2-card {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  padding: 10px 12px;
+  gap: 6px;
+}
+
+.evalv2-card-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.evalv2-card-row-top {
+  justify-content: space-between;
+}
+
+.evalv2-card-row-bottom {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.evalv2-card-rank {
+  font-size: 1.75rem;
+  font-weight: 800;
+  color: #0f172a;
+  line-height: 1;
+}
+
+.evalv2-card-plan-name {
+  font-weight: 700;
+  font-size: 1.05rem;
+  flex: 1 1 auto;
+}
+
+.evalv2-card-score {
+  font-weight: 700;
+  font-size: 1rem;
+  color: #0f172a;
+  white-space: nowrap;
+}
+
+.evalv2-card-rank-letter {
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: var(--color-text-muted);
+  background: var(--color-surface-sub);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: 2px 8px;
+  white-space: nowrap;
+}
+
+.evalv2-card-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.evalv2-card-field-label {
+  color: var(--color-text-light);
+}
+
+@media (min-width: 640px) {
+  .evalv2-card-row-bottom {
+    justify-content: space-between;
+  }
+}
+
+@media (max-width: 480px) {
+  .evalv2-card-row-top,
+  .evalv2-card-row-bottom {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  .evalv2-card-rank {
+    font-size: 1.3rem;
+  }
+  .evalv2-card-score,
+  .evalv2-card-rank-letter {
+    align-self: flex-end;
+  }
+  .evalv2-card-field {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
 
 
 /* メインモード切り替えナビ */
+
+/* ==========================================================================
+   【ステージ171】ランキング順位バッジ（テーブル行）
+   1位〜3位は金/銀/銅色、それ以降はグレー
+   ========================================================================== */
+.sub-position-badge {
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  margin-left: 6px;
+  white-space: nowrap;
+}
+.sub-position-badge.pos-1 { background: #fbbf24; color: #451a03; }
+.sub-position-badge.pos-2 { background: #e5e7eb; color: #374151; }
+.sub-position-badge.pos-3 { background: #fcd34d; color: #451a03; }
+.sub-position-badge.pos-other { background: var(--color-surface-sub); color: var(--color-text-muted); }
+
+/* ==========================================================================
+   【ステージ171】テーブル行のカード表示（モバイル）
+   横スクロールを作らず、行ごとにカード風に折り返す
+   ========================================================================== */
+.sub-table tr {
+  display: block;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  margin-bottom: 8px;
+  overflow: hidden;
+  background: var(--color-surface);
+}
+.sub-table tr td {
+  display: block;
+  width: 100%;
+  padding: 8px 12px;
+  border: none;
+  border-bottom: 1px solid var(--color-border);
+}
+.sub-table tr td:last-child {
+  border-bottom: none;
+}
+.sub-table tr td.col-sub-name {
+  font-weight: 700;
+  font-size: 1rem;
+}
+.sub-table tr td.col-sub-deal {
+  font-size: 0.85rem;
+}
+.sub-table tr td.col-sub-agent {
+  font-size: 0.82rem;
+}
+.sub-table tr td.col-sub-desc {
+  font-size: 0.85rem;
+}
+
+/* カード表示トグルON時のテーブル行スタイル */
+.card-view-active .sub-table tr {
+  display: block;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  margin-bottom: 8px;
+  overflow: hidden;
+  background: var(--color-surface);
+}
+.card-view-active .sub-table tr td {
+  display: block;
+  width: 100%;
+  padding: 8px 12px;
+  border: none;
+  border-bottom: 1px solid var(--color-border);
+}
+.card-view-active .sub-table tr td:last-child {
+  border-bottom: none;
+}
+
+/* カード表示時はヘッダ非表示 */
+.card-view-active .sub-table thead {
+  display: none;
+}
+
 
 .main-mode-nav {
 

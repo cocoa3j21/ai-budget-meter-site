@@ -115,6 +115,10 @@
               <input type="checkbox" id="campaign-toggle" class="form-check-input">
               🆕 新規契約キャンペーン適用
             </label>
+            <label class="filter-option-label">
+              <input type="checkbox" id="card-view-toggle" class="form-check-input">
+              🃏 カード表示（横長カード型ランキング）
+            </label>
           </div>
         </details>
 
@@ -136,6 +140,12 @@
               <tbody id="evalv2-preview-table-body"></tbody>
             </table>
           </div>
+        </section>
+
+        <!-- カード型ランキングUI（横長） — ?evalv2=preview のときのみ表示 -->
+        <section id="evalv2-preview-cards" class="evalv2-preview-card-section hidden" aria-labelledby="evalv2-preview-cards-heading">
+          <h3 id="evalv2-preview-cards-heading" class="evalv2-preview-title">🔬 新評価方式（pct100-v2）比較 — カード表示</h3>
+          <div class="evalv2-cards-grid" role="list"></div>
         </section>
 
         <!-- サブスク比較テーブルコンテナ（4列スリム構成） -->

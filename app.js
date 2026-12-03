@@ -2179,6 +2179,25 @@
         rankWrap.appendChild(heroLetter);
         rankWrap.appendChild(document.createTextNode(' '));
 
+        // 順位バッジ（1位〜3位は色付き）
+        const positionBadge = document.createElement('span');
+        positionBadge.className = 'sub-position-badge';
+        const rankText = item.rankDisplay ? item.rankDisplay : '';
+        positionBadge.textContent = rankText;
+        positionBadge.setAttribute('aria-label', '順位: ' + rankText);
+        // 順位数字からクラスを決定
+        const posMatch = rankText.match(/^(\d+)位/);
+        if (posMatch) {
+          const posNum = parseInt(posMatch[1], 10);
+          if (posNum === 1) positionBadge.classList.add('pos-1');
+          else if (posNum === 2) positionBadge.classList.add('pos-2');
+          else if (posNum === 3) positionBadge.classList.add('pos-3');
+          else positionBadge.classList.add('pos-other');
+        } else {
+          positionBadge.classList.add('pos-other');
+        }
+        rankWrap.appendChild(positionBadge);
+
         // 評価保留は「評価保留」を1回だけ表示する（sublabel との二重表示を解消）
         const rankMeta = document.createElement('span');
         rankMeta.className = 'sub-rank-meta';
@@ -2736,6 +2755,7 @@
     appendGroup('📋 評価保留・未確認プラン（確認待ち）', '4軸のいずれかが未確認、または公式資料間で表記相違があるため、S/A/B/Cランクには含めません。', 'unverified-group-row', pendingItems);
     dom.subTableBody.appendChild(frag);
     renderEvalv2Preview();
+    renderEvalv2PreviewCards(); // 【ステージ171】トグルON時は通常URLでもカードUIを描画
   }
 
   /**
@@ -2841,6 +2861,146 @@
     });
 
     tbody.appendChild(frag);
+    renderEvalv2PreviewCards(); // 【ステージ171】カード型ランキングUI（?evalv2=preview のときのみ有効）
+
+    // カード表示トグル（通常URLでも切り替え可能）
+    const cardViewToggle = document.getElementById('card-view-toggle');
+    if (cardViewToggle) {
+      cardViewToggle.addEventListener('change', (e) => {
+        const cardsSection = document.getElementById('evalv2-preview-cards');
+        const grid = cardsSection ? cardsSection.querySelector('.evalv2-cards-grid') : null;
+        const tableContainer = document.querySelector('.model-table-container > table.sub-table')?.parentElement;
+        if (e.target.checked) {
+          if (cardsSection) cardsSection.hidden = false;
+          if (grid) grid.style.display = 'flex';
+          if (tableContainer) tableContainer.classList.add('card-view-active');
+          renderEvalv2PreviewCards();
+        } else {
+          if (cardsSection) cardsSection.hidden = true;
+          if (grid) grid.style.display = 'none';
+          if (tableContainer) tableContainer.classList.remove('card-view-active');
+        }
+      });
+    }
+  }
+
+  /**
+   * 【ステージ171】?evalv2=preview 時のみ有効な横長カード型ランキングUIを描画する。
+   * - 1プラン＝1カード、縦に並べる（横スクロールを作らない）
+   * - 1行目: 順位（①②③…）・プラン名・総合 ?%・ランク —
+   * - 2行目: 主力枠・軽量枠・長持ち・月額・課金方式
+   * - 実測未取得のため総合は常に「?%」、ランクは常に「—」
+   * - evaluation_scale を付けない／total_percent を計算しない（採点式・数値は不変）
+   * - 通常URL（パラメータなし）では何も描画しない
+   */
+  function renderEvalv2PreviewCards() {
+    const section = document.getElementById('evalv2-preview-cards');
+    if (!section) return;
+    const cardViewToggle = document.getElementById('card-view-toggle');
+    const isPreview = evalv2PreviewMode;
+    const isToggled = cardViewToggle ? cardViewToggle.checked : false;
+
+    // プレビューURL または カード表示トグル のどちらかが有効なときだけ表示
+    if (!isPreview && !isToggled) {
+      section.hidden = true;
+      return;
+    }
+    section.hidden = false;
+
+    const grid = section.querySelector('.evalv2-cards-grid');
+    if (!grid) return;
+    grid.textContent = '';
+
+    const plans = subscriptionPlans.slice();
+    plans.forEach((plan, idx) => {
+      const evalInfo = (tierEvaluationData && Array.isArray(tierEvaluationData.plans))
+        ? (tierEvaluationData.plans.find(p => p.plan_id === plan.id) || null)
+        : null;
+
+      const card = document.createElement('div');
+      card.className = 'evalv2-card';
+      card.setAttribute('role', 'listitem');
+
+      // ---------- 1行目 ----------
+      const row1 = document.createElement('div');
+      row1.className = 'evalv2-card-row evalv2-card-row-top';
+
+      const rankBadge = document.createElement('span');
+      rankBadge.className = 'evalv2-card-rank';
+      rankBadge.textContent = `${idx + 1}位`;
+
+      const planName = document.createElement('span');
+      planName.className = 'evalv2-card-plan-name';
+      planName.textContent = plan.name || plan.id || '—';
+
+      const scoreDisplay = document.createElement('span');
+      scoreDisplay.className = 'evalv2-card-score';
+      scoreDisplay.textContent = '総合 ?%';
+
+      const rankLetter = document.createElement('span');
+      rankLetter.className = 'evalv2-card-rank-letter';
+      rankLetter.textContent = '—';
+      rankLetter.setAttribute('aria-label', 'ランク 未確定');
+
+      row1.appendChild(rankBadge);
+      row1.appendChild(planName);
+      row1.appendChild(scoreDisplay);
+      row1.appendChild(rankLetter);
+
+      // ---------- 2行目 ----------
+      const row2 = document.createElement('div');
+      row2.className = 'evalv2-card-row evalv2-card-row-bottom';
+
+      const quotaScore = (evalInfo && evalInfo.scores && evalInfo.scores.quota) ? evalInfo.scores.quota : null;
+      let mainQuota = '-';
+      if (quotaScore && typeof quotaScore.label === 'string' && quotaScore.label) {
+        mainQuota = quotaScore.label;
+      } else if (evalInfo && evalInfo.work_capacity && typeof evalInfo.work_capacity.hours_summary === 'string' && evalInfo.work_capacity.hours_summary) {
+        mainQuota = evalInfo.work_capacity.hours_summary;
+      } else if (plan.planGroup === 'chat-only') {
+        mainQuota = '参考値(未確認)';
+      }
+
+      const continuityScore = (evalInfo && evalInfo.scores && evalInfo.scores.continuity) ? evalInfo.scores.continuity : null;
+      const longevity = (continuityScore && typeof continuityScore.rule === 'string' && continuityScore.rule) ? continuityScore.rule : '-';
+
+      let monthlyPrice = plan.priceLabel || '-';
+      if (evalInfo && typeof evalInfo.price_usd === 'number') {
+        monthlyPrice = '$' + evalInfo.price_usd;
+      } else if (evalInfo && typeof evalInfo.price_jpy === 'number') {
+        monthlyPrice = '¥' + evalInfo.price_jpy;
+      } else if (typeof plan.priceUSD === 'number' && plan.priceUSD > 0) {
+        monthlyPrice = '$' + plan.priceUSD;
+      }
+
+      const annual = (evalInfo && evalInfo.annual) || plan.annual || null;
+      const currency = (evalInfo && evalInfo.currency) || plan.currency || '-';
+      const billingMethod = annual && typeof annual.amount === 'number'
+        ? `年額 ${annual.amount} ${annual.currency || currency}`
+        : `${currency} / 月`;
+
+      const fields = [
+        ['主力枠', mainQuota],
+        ['軽量枠', '-'],
+        ['長持ち', longevity],
+        ['月額', monthlyPrice],
+        ['課金方式', billingMethod]
+      ];
+      fields.forEach(([label, value]) => {
+        const field = document.createElement('span');
+        field.className = 'evalv2-card-field';
+        const lbl = document.createElement('span');
+        lbl.className = 'evalv2-card-field-label';
+        lbl.textContent = label + ':';
+        field.appendChild(lbl);
+        field.appendChild(document.createTextNode(' ' + value));
+        row2.appendChild(field);
+      });
+
+      card.appendChild(row1);
+      card.appendChild(row2);
+      grid.appendChild(card);
+    });
   }
 
   function switchMode(mode) {
