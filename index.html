@@ -128,16 +128,33 @@
             <strong>プレビューモード</strong>（URL: <code>?evalv2=preview</code>）— 実測未取得のため数値はすべて <code>?</code>、S〜F ランクは <code>—</code>。総合%は<strong>計算しません</strong>。本番の4軸（S/A/B/C）表示は変更ありません。
           </div>
           <h3 id="evalv2-preview-heading" class="evalv2-preview-title">🔬 新評価方式（pct100-v2）比較表 — プレビュー</h3>
-          <p class="evalv2-preview-note">持ち・トークン（配点45%相当）は実測と同意が必要です。以下は stage119 設計に沿った項目レイアウトの確認用です。</p>
+          <p class="evalv2-preview-note">持ち・トークン（配点45%相当）は実測と同意が必要です。以下は stage119 設計に沿った項目レイアウトの確認用です。プランは <code>subscriptions_tier.json</code> の <code>continuity.rule</code> 等で「回復あり／未確認」に分けた2表です。</p>
           <ul id="evalv2-preview-legend" class="evalv2-preview-legend"></ul>
-          <div class="model-table-container evalv2-preview-table-wrap">
-            <table class="model-table evalv2-preview-table" aria-label="pct100-v2 プレビュー比較表（数値未確定）">
-              <thead>
-                <tr id="evalv2-preview-band-row" class="evalv2-band-row"></tr>
-                <tr id="evalv2-preview-metric-row" class="evalv2-metric-head-row"></tr>
-              </thead>
-              <tbody id="evalv2-preview-table-body"></tbody>
-            </table>
+          <div class="evalv2-preview-group">
+            <h4 class="evalv2-preview-group-title">枠・トークンが時間経過で回復するプラン</h4>
+            <p class="evalv2-preview-group-sub">分類: <code>continuity.rule</code> が短期ローリング／週次リセット、または <code>work_capacity.cycle_type</code> が rolling_5h・weekly・daily_weekly（tier JSON 記載のみ）</p>
+            <div class="model-table-container evalv2-preview-table-wrap">
+              <table class="model-table evalv2-preview-table" aria-label="pct100-v2 プレビュー — 回復ありプラン">
+                <thead>
+                  <tr id="evalv2-preview-band-row-recovery" class="evalv2-band-row"></tr>
+                  <tr id="evalv2-preview-metric-row-recovery" class="evalv2-metric-head-row"></tr>
+                </thead>
+                <tbody id="evalv2-preview-table-body-recovery"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="evalv2-preview-group">
+            <h4 class="evalv2-preview-group-title">回復なし／未確認・要確認プラン</h4>
+            <p class="evalv2-preview-group-sub">月次固定リセットのみ・rule 未知・tier 未登録プランなど（推測で回復ありに含めません）</p>
+            <div class="model-table-container evalv2-preview-table-wrap">
+              <table class="model-table evalv2-preview-table" aria-label="pct100-v2 プレビュー — 回復なし・要確認プラン">
+                <thead>
+                  <tr id="evalv2-preview-band-row-no-recovery" class="evalv2-band-row"></tr>
+                  <tr id="evalv2-preview-metric-row-no-recovery" class="evalv2-metric-head-row"></tr>
+                </thead>
+                <tbody id="evalv2-preview-table-body-no-recovery"></tbody>
+              </table>
+            </div>
           </div>
         </section>
 

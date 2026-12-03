@@ -2758,54 +2758,40 @@
     renderEvalv2PreviewCards(); // 【ステージ171】トグルON時は通常URLでもカードUIを描画
   }
 
+  const EVALV2_CONTINUITY_RULES_WITH_RECOVERY = new Set([
+    'short_rolling_with_limits_or_no_fallback',
+    'weekly_reset',
+  ]);
+
+  function findTierEvalInfoForPlan(plan) {
+    if (!tierEvaluationData || !Array.isArray(tierEvaluationData.plans)) return null;
+    return tierEvaluationData.plans.find((p) => p.plan_id === plan.id) || null;
+  }
+
   /**
-   * B案プレビュー: ?evalv2=preview 時のみ、全セル ?・ランク — の比較表を描画（total_percent は計算しない）
+   * subscriptions_tier.json の continuity.rule / work_capacity のみで回復グループを判定（公式メタデータ以外は推測しない）
+   * @returns {'recovery'|'no_recovery'}
    */
-  function renderEvalv2Preview() {
-    const section = document.getElementById('evalv2-preview-section');
-    const bandRow = document.getElementById('evalv2-preview-band-row');
-    const metricRow = document.getElementById('evalv2-preview-metric-row');
-    const tbody = document.getElementById('evalv2-preview-table-body');
-    const legendEl = document.getElementById('evalv2-preview-legend');
-    if (!section || !bandRow || !metricRow || !tbody) return;
-
-    if (!evalv2PreviewMode) {
-      section.hidden = true;
-      return;
+  function classifyEvalv2PreviewRecoveryGroup(plan) {
+    const evalInfo = findTierEvalInfoForPlan(plan);
+    if (!evalInfo) return 'no_recovery';
+    const continuity = evalInfo.scores && evalInfo.scores.continuity;
+    const quota = evalInfo.scores && evalInfo.scores.quota;
+    const rule = continuity && continuity.rule;
+    if (EVALV2_CONTINUITY_RULES_WITH_RECOVERY.has(rule)) return 'recovery';
+    if (rule === 'monthly_quota_exhaustion') return 'no_recovery';
+    const cycleType = evalInfo.work_capacity && evalInfo.work_capacity.cycle_type;
+    if (cycleType === 'rolling_5h' || cycleType === 'weekly' || cycleType === 'daily_weekly') {
+      return 'recovery';
     }
-    section.hidden = false;
+    if (rule === 'unknown' || !rule) return 'no_recovery';
+    if (quota && quota.status === 'unknown') return 'no_recovery';
+    return 'no_recovery';
+  }
 
-    const boundaries = tierEvaluationData && tierEvaluationData.rank_boundaries_v2;
-    if (legendEl) {
-      legendEl.textContent = '';
-      const order = ['S', 'A', 'B', 'C', 'D', 'E', 'F', 'pending'];
-      if (boundaries && typeof boundaries === 'object') {
-        order.forEach((key) => {
-          if (typeof boundaries[key] !== 'string') return;
-          const li = document.createElement('li');
-          const label = key === 'pending' ? '保留' : key;
-          li.textContent = `${label}: ${boundaries[key]}`;
-          legendEl.appendChild(li);
-        });
-      } else {
-        const li = document.createElement('li');
-        li.textContent = 'rank_boundaries_v2: 要確認（JSON 未定義）';
-        legendEl.appendChild(li);
-      }
-    }
-
-    const plans = subscriptionPlans.slice().sort((a, b) =>
-      (a.name || '').localeCompare(b.name || '', 'ja')
-    );
-
-    const metricColumns = [];
-    EVALV2_PREVIEW_BANDS.forEach((band) => {
-      band.rows.forEach((row) => {
-        metricColumns.push({ bandLabel: band.bandLabel, label: row.label });
-      });
-    });
+  function buildEvalv2PreviewTableHeader(bandRow, metricRow, metricColumns) {
+    if (!bandRow || !metricRow) return;
     const SUMMARY_LABELS = ['適用最大', '除外数', '総合%', 'ランク (S〜F)'];
-
     bandRow.textContent = '';
     metricRow.textContent = '';
 
@@ -2844,10 +2830,13 @@
       if (idx === 0) th.classList.add('evalv2-summary-col');
       metricRow.appendChild(th);
     });
+  }
 
+  function appendEvalv2PreviewPlanRows(tbody, plans, metricCellCount) {
+    if (!tbody) return;
+    const SUMMARY_LABELS = ['適用最大', '除外数', '総合%', 'ランク (S〜F)'];
     tbody.textContent = '';
     const frag = document.createDocumentFragment();
-    const metricCellCount = metricColumns.length;
 
     plans.forEach((plan) => {
       const tr = document.createElement('tr');
@@ -2878,11 +2867,81 @@
     });
 
     tbody.appendChild(frag);
+  }
+
+  /**
+   * B案プレビュー: ?evalv2=preview 時のみ、全セル ?・ランク — の比較表を描画（total_percent は計算しない）
+   */
+  function renderEvalv2Preview() {
+    const section = document.getElementById('evalv2-preview-section');
+    const legendEl = document.getElementById('evalv2-preview-legend');
+    const previewGroups = [
+      {
+        group: 'recovery',
+        bandRow: document.getElementById('evalv2-preview-band-row-recovery'),
+        metricRow: document.getElementById('evalv2-preview-metric-row-recovery'),
+        tbody: document.getElementById('evalv2-preview-table-body-recovery'),
+      },
+      {
+        group: 'no_recovery',
+        bandRow: document.getElementById('evalv2-preview-band-row-no-recovery'),
+        metricRow: document.getElementById('evalv2-preview-metric-row-no-recovery'),
+        tbody: document.getElementById('evalv2-preview-table-body-no-recovery'),
+      },
+    ];
+    if (!section || previewGroups.some((g) => !g.bandRow || !g.metricRow || !g.tbody)) return;
+
+    if (!evalv2PreviewMode) {
+      section.hidden = true;
+      return;
+    }
+    section.hidden = false;
+
+    const boundaries = tierEvaluationData && tierEvaluationData.rank_boundaries_v2;
+    if (legendEl) {
+      legendEl.textContent = '';
+      const order = ['S', 'A', 'B', 'C', 'D', 'E', 'F', 'pending'];
+      if (boundaries && typeof boundaries === 'object') {
+        order.forEach((key) => {
+          if (typeof boundaries[key] !== 'string') return;
+          const li = document.createElement('li');
+          const label = key === 'pending' ? '保留' : key;
+          li.textContent = `${label}: ${boundaries[key]}`;
+          legendEl.appendChild(li);
+        });
+      } else {
+        const li = document.createElement('li');
+        li.textContent = 'rank_boundaries_v2: 要確認（JSON 未定義）';
+        legendEl.appendChild(li);
+      }
+    }
+
+    const plans = subscriptionPlans.slice().sort((a, b) =>
+      (a.name || '').localeCompare(b.name || '', 'ja')
+    );
+
+    const metricColumns = [];
+    EVALV2_PREVIEW_BANDS.forEach((band) => {
+      band.rows.forEach((row) => {
+        metricColumns.push({ bandLabel: band.bandLabel, label: row.label });
+      });
+    });
+    const metricCellCount = metricColumns.length;
+    const recoveryPlans = plans.filter((p) => classifyEvalv2PreviewRecoveryGroup(p) === 'recovery');
+    const noRecoveryPlans = plans.filter((p) => classifyEvalv2PreviewRecoveryGroup(p) !== 'recovery');
+
+    previewGroups.forEach((slot) => {
+      const groupPlans = slot.group === 'recovery' ? recoveryPlans : noRecoveryPlans;
+      buildEvalv2PreviewTableHeader(slot.bandRow, slot.metricRow, metricColumns);
+      appendEvalv2PreviewPlanRows(slot.tbody, groupPlans, metricCellCount);
+    });
+
     renderEvalv2PreviewCards(); // 【ステージ171】カード型ランキングUI（?evalv2=preview のときのみ有効）
 
     // カード表示トグル（通常URLでも切り替え可能）
     const cardViewToggle = document.getElementById('card-view-toggle');
-    if (cardViewToggle) {
+    if (cardViewToggle && !cardViewToggle.dataset.evalv2PreviewBound) {
+      cardViewToggle.dataset.evalv2PreviewBound = '1';
       cardViewToggle.addEventListener('change', (e) => {
         const cardsSection = document.getElementById('evalv2-preview-cards');
         const grid = cardsSection ? cardsSection.querySelector('.evalv2-cards-grid') : null;

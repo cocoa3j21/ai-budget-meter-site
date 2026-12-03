@@ -4280,6 +4280,22 @@ body.dark-theme .sub-provider-tag {
   margin: 0;
 }
 
+.evalv2-preview-group {
+  margin: 0 0 1rem;
+}
+
+.evalv2-preview-group-title {
+  font-size: 0.95rem;
+  margin: 0.85rem 0 0.25rem;
+  font-weight: 600;
+}
+
+.evalv2-preview-group-sub {
+  font-size: 0.78rem;
+  margin: 0 0 0.4rem;
+  color: var(--text-muted, #94a3b8);
+}
+
 .evalv2-preview-table-wrap {
   overflow-x: auto;
   max-width: 100%;
