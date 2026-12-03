@@ -4206,6 +4206,28 @@ body.dark-theme .sub-provider-tag {
   max-width: 100%;
 }
 
+.evalv2-preview-common-section {
+  margin: 0 0 1rem;
+  padding: 0.65rem 0 0.25rem;
+  border-top: 1px dashed var(--border-muted, #475569);
+}
+
+.evalv2-preview-common-section > .evalv2-preview-group-title {
+  margin-top: 0.15rem;
+}
+
+.evalv2-preview-table {
+  table-layout: fixed;
+  width: max-content;
+  min-width: 100%;
+}
+
+.evalv2-preview-table .evalv2-preview-metric-col {
+  width: 4.75rem;
+  min-width: 4.75rem;
+  text-align: center;
+}
+
 .evalv2-preview-table .evalv2-preview-sticky-col {
   position: sticky;
   left: 0;

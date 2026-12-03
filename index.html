@@ -126,16 +126,44 @@
         <!-- pct100-v2 帯別比較（本番既定）。?evalv2=legacy で従来4軸のみ -->
         <section id="evalv2-preview-section" class="evalv2-preview-section" aria-labelledby="evalv2-preview-heading">
           <div class="evalv2-preview-banner" role="status">
-            <strong>新評価方式（pct100-v2）試行中</strong>— 帯別表は実測未取得のため <code>?</code>、S〜F は <code>—</code>。従来の4軸（S/A/B/C）比較は下の折りたたみから開けます（<code>?evalv2=legacy</code> で従来レイアウトのみ）。
+            <strong>新評価方式（pct100-v2）試行中</strong>— 帯別表は実測未取得のため数値・ランクとも <code>?</code> 表示。従来の4軸（S/A/B/C）比較は下の折りたたみから開けます（<code>?evalv2=legacy</code> で従来レイアウトのみ）。
           </div>
           <h3 id="evalv2-preview-heading" class="evalv2-preview-title">🔬 新評価方式（pct100-v2）比較表</h3>
-          <p class="evalv2-preview-note">帯ごとにタブ切替（TOP／STANDARD／LIGHT）。各タブは当該帯の5項目を列表示し、プランは行のまま（行×列の転置形式）。LIGHTタブのみ「共通」列を追加。実測の持ち・トークンは採点前に別途合意が必要です。プランは <code>subscriptions_tier.json</code> の <code>continuity.rule</code> 等で「回復あり／要確認」の2表に分けます。</p>
+          <p class="evalv2-preview-note">帯ごとにタブ切替（TOP／STANDARD／LIGHT）。各タブは当該帯の5項目を列表示し、プランは行のまま（行×列の転置形式）。共通5項目はタブ外の「共通評価」で常時表示。実測の持ち・トークンは採点前に別途合意が必要です。プランは <code>subscriptions_tier.json</code> の <code>continuity.rule</code> 等で「回復あり／要確認」の2表に分けます。</p>
           <ul id="evalv2-preview-legend" class="evalv2-preview-legend"></ul>
           <nav id="evalv2-preview-band-tablist" class="filter-tab-bar evalv2-preview-band-tablist" role="tablist" aria-label="pct100-v2 評価帯タブ">
             <button type="button" class="filter-tab active evalv2-preview-band-tab" id="evalv2-preview-tab-top" data-evalv2-band-tab="top" role="tab" aria-selected="true" aria-controls="evalv2-preview-pane-top">TOP帯</button>
             <button type="button" class="filter-tab evalv2-preview-band-tab" id="evalv2-preview-tab-standard" data-evalv2-band-tab="standard" role="tab" aria-selected="false" aria-controls="evalv2-preview-pane-standard">STANDARD帯</button>
             <button type="button" class="filter-tab evalv2-preview-band-tab" id="evalv2-preview-tab-light" data-evalv2-band-tab="light" role="tab" aria-selected="false" aria-controls="evalv2-preview-pane-light">LIGHT帯</button>
           </nav>
+          <section class="evalv2-preview-common-section" aria-labelledby="evalv2-preview-common-heading">
+            <h4 id="evalv2-preview-common-heading" class="evalv2-preview-group-title">共通評価</h4>
+            <p class="evalv2-preview-group-sub">全プラン共通の5項目（TOP／STANDARD／LIGHT タブの外で常時表示）</p>
+            <div class="evalv2-preview-group">
+              <h5 class="evalv2-preview-group-title">枠・トークンが時間経過で回復するプラン</h5>
+              <p class="evalv2-preview-group-sub">分類: <code>continuity.rule</code> が短期ローリング／週次リセット、または <code>work_capacity.cycle_type</code> が rolling_5h・weekly・daily_weekly（tier JSON 記載のみ）</p>
+              <div class="model-table-container evalv2-preview-table-wrap">
+                <table class="model-table evalv2-preview-table" aria-label="共通評価 — 回復ありプラン">
+                  <thead>
+                    <tr id="evalv2-preview-head-row-recovery-common" class="evalv2-preview-head-row"></tr>
+                  </thead>
+                  <tbody id="evalv2-preview-table-body-recovery-common"></tbody>
+                </table>
+              </div>
+            </div>
+            <div class="evalv2-preview-group">
+              <h5 class="evalv2-preview-group-title">回復なし／未確認・要確認プラン</h5>
+              <p class="evalv2-preview-group-sub">月次固定リセットのみ・rule 未知・tier 未登録プランなど（推測で回復ありに含めません）</p>
+              <div class="model-table-container evalv2-preview-table-wrap">
+                <table class="model-table evalv2-preview-table" aria-label="共通評価 — 要確認プラン">
+                  <thead>
+                    <tr id="evalv2-preview-head-row-no-recovery-common" class="evalv2-preview-head-row"></tr>
+                  </thead>
+                  <tbody id="evalv2-preview-table-body-no-recovery-common"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
           <div id="evalv2-preview-pane-top" class="evalv2-preview-band-pane" data-evalv2-band-pane="top" role="tabpanel" aria-labelledby="evalv2-preview-tab-top">
             <div class="evalv2-preview-group">
               <h4 class="evalv2-preview-group-title">枠・トークンが時間経過で回復するプラン</h4>

@@ -2821,34 +2821,29 @@
   }
 
   function evalv2PreviewSummaryCellTitle() {
-    return EVALV2_PREVIEW_SUMMARY_LABELS.map((label) => {
-      if (label.indexOf('ランク') === 0) return `${label}: —`;
-      return `${label}: ?`;
-    }).join(' / ');
+    return EVALV2_PREVIEW_SUMMARY_LABELS.map((label) => `${label}: ?`).join(' / ');
   }
 
-  /** 帯タブ1枚分の列定義（プラン列・集計列は別途） */
-  function evalv2PreviewColumnsForTab(tabId) {
-    const tabCfg = evalv2PreviewTabBandConfig(tabId);
-    if (!tabCfg) return [];
-    const band = evalv2PreviewBandByLabel(tabCfg.bandLabel);
+  function evalv2PreviewMetricColumnsFromBand(band) {
     if (!band || !Array.isArray(band.rows)) return [];
-    const cols = band.rows.map((row) => ({
+    return band.rows.map((row) => ({
       kind: 'metric',
       header: evalv2PreviewMetricShortLabel(row.label),
       title: row.label,
     }));
-    if (tabId === 'light') {
-      const commonBand = evalv2PreviewBandByLabel(EVALV2_PREVIEW_COMMON_BAND_LABEL);
-      if (commonBand) {
-        cols.push({
-          kind: 'common',
-          header: '共通',
-          title: evalv2PreviewBandTooltip(commonBand),
-        });
-      }
+  }
+
+  /** 帯タブ1枚分の列定義（プラン列・集計列は別途）。tabId=common はタブ外の共通評価表 */
+  function evalv2PreviewColumnsForTab(tabId) {
+    if (tabId === 'common') {
+      return evalv2PreviewMetricColumnsFromBand(
+        evalv2PreviewBandByLabel(EVALV2_PREVIEW_COMMON_BAND_LABEL)
+      );
     }
-    return cols;
+    const tabCfg = evalv2PreviewTabBandConfig(tabId);
+    if (!tabCfg) return [];
+    const band = evalv2PreviewBandByLabel(tabCfg.bandLabel);
+    return evalv2PreviewMetricColumnsFromBand(band);
   }
 
   function buildEvalv2PreviewTableHeader(headerRow, tabId) {
@@ -2866,9 +2861,7 @@
       th.scope = 'col';
       th.textContent = col.header;
       th.title = col.title || col.header;
-      if (col.kind === 'common') {
-        th.classList.add('evalv2-preview-common-col');
-      }
+      th.classList.add('evalv2-preview-metric-col');
       headerRow.appendChild(th);
     });
 
@@ -2897,10 +2890,7 @@
 
       columns.forEach((col) => {
         const td = document.createElement('td');
-        td.className = 'evalv2-preview-unknown';
-        if (col.kind === 'common') {
-          td.classList.add('evalv2-preview-common-col');
-        }
+        td.className = 'evalv2-preview-unknown evalv2-preview-metric-col';
         td.textContent = '?';
         td.title = col.title || col.header;
         tr.appendChild(td);
@@ -2962,7 +2952,7 @@
   }
 
   /**
-   * pct100-v2 帯別比較表（本番既定）: セルは ?・ランク —（total_percent は計算しない）
+   * pct100-v2 帯別比較表（本番既定）: 未計測セルはすべて ?（total_percent は計算しない）
    */
   function renderEvalv2Preview() {
     const section = document.getElementById('evalv2-preview-section');
@@ -2979,13 +2969,14 @@
 
     const legendEl = document.getElementById('evalv2-preview-legend');
     const previewSlots = [];
-    EVALV2_PREVIEW_TAB_BANDS.forEach((tab) => {
+    const bandTabIds = EVALV2_PREVIEW_TAB_BANDS.map((tab) => tab.tabId).concat(['common']);
+    bandTabIds.forEach((tabId) => {
       ['recovery', 'no-recovery'].forEach((groupKey) => {
         previewSlots.push({
-          tabId: tab.tabId,
+          tabId,
           group: groupKey === 'recovery' ? 'recovery' : 'no_recovery',
-          headerRow: document.getElementById(`evalv2-preview-head-row-${groupKey}-${tab.tabId}`),
-          tbody: document.getElementById(`evalv2-preview-table-body-${groupKey}-${tab.tabId}`),
+          headerRow: document.getElementById(`evalv2-preview-head-row-${groupKey}-${tabId}`),
+          tbody: document.getElementById(`evalv2-preview-table-body-${groupKey}-${tabId}`),
         });
       });
     });
