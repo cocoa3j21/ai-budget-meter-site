@@ -2763,10 +2763,11 @@
    */
   function renderEvalv2Preview() {
     const section = document.getElementById('evalv2-preview-section');
-    const headRow = document.getElementById('evalv2-preview-head-row');
+    const bandRow = document.getElementById('evalv2-preview-band-row');
+    const metricRow = document.getElementById('evalv2-preview-metric-row');
     const tbody = document.getElementById('evalv2-preview-table-body');
     const legendEl = document.getElementById('evalv2-preview-legend');
-    if (!section || !headRow || !tbody) return;
+    if (!section || !bandRow || !metricRow || !tbody) return;
 
     if (!evalv2PreviewMode) {
       section.hidden = true;
@@ -2797,62 +2798,78 @@
       (a.name || '').localeCompare(b.name || '', 'ja')
     );
 
-    while (headRow.children.length > 1) {
-      headRow.removeChild(headRow.lastChild);
-    }
-    plans.forEach((plan) => {
+    const metricColumns = [];
+    EVALV2_PREVIEW_BANDS.forEach((band) => {
+      band.rows.forEach((row) => {
+        metricColumns.push({ bandLabel: band.bandLabel, label: row.label });
+      });
+    });
+    const SUMMARY_LABELS = ['適用最大', '除外数', '総合%', 'ランク (S〜F)'];
+
+    bandRow.textContent = '';
+    metricRow.textContent = '';
+
+    const planCorner = document.createElement('th');
+    planCorner.scope = 'col';
+    planCorner.rowSpan = 2;
+    planCorner.className = 'evalv2-preview-sticky-col';
+    planCorner.textContent = 'プラン';
+    bandRow.appendChild(planCorner);
+
+    EVALV2_PREVIEW_BANDS.forEach((band) => {
       const th = document.createElement('th');
       th.scope = 'col';
-      th.textContent = plan.name || plan.id || '—';
-      headRow.appendChild(th);
+      th.colSpan = band.rows.length;
+      th.textContent = band.bandLabel;
+      bandRow.appendChild(th);
+    });
+    const summaryBandTh = document.createElement('th');
+    summaryBandTh.scope = 'col';
+    summaryBandTh.colSpan = SUMMARY_LABELS.length;
+    summaryBandTh.textContent = '集計';
+    summaryBandTh.className = 'evalv2-summary-col';
+    bandRow.appendChild(summaryBandTh);
+
+    metricColumns.forEach((col) => {
+      const th = document.createElement('th');
+      th.scope = 'col';
+      th.textContent = col.label;
+      th.title = `${col.bandLabel} — ${col.label}`;
+      metricRow.appendChild(th);
+    });
+    SUMMARY_LABELS.forEach((label, idx) => {
+      const th = document.createElement('th');
+      th.scope = 'col';
+      th.textContent = label;
+      if (idx === 0) th.classList.add('evalv2-summary-col');
+      metricRow.appendChild(th);
     });
 
     tbody.textContent = '';
     const frag = document.createDocumentFragment();
-    const colCount = plans.length + 1;
+    const metricCellCount = metricColumns.length;
 
-    const appendUnknownRow = (label, rowClass) => {
+    plans.forEach((plan) => {
       const tr = document.createElement('tr');
-      if (rowClass) tr.className = rowClass;
       const th = document.createElement('th');
       th.scope = 'row';
       th.className = 'evalv2-preview-sticky-col';
-      th.textContent = label;
+      th.textContent = plan.name || plan.id || '—';
       tr.appendChild(th);
-      plans.forEach(() => {
+
+      for (let i = 0; i < metricCellCount; i += 1) {
         const td = document.createElement('td');
         td.className = 'evalv2-preview-unknown';
         td.textContent = '?';
         tr.appendChild(td);
-      });
-      frag.appendChild(tr);
-    };
-
-    EVALV2_PREVIEW_BANDS.forEach((band) => {
-      const bandTr = document.createElement('tr');
-      bandTr.className = 'evalv2-band-row';
-      const bandTd = document.createElement('td');
-      bandTd.colSpan = colCount;
-      bandTd.textContent = band.bandLabel;
-      bandTr.appendChild(bandTd);
-      frag.appendChild(bandTr);
-      band.rows.forEach((row) => appendUnknownRow(row.label));
-    });
-
-    ['適用最大', '除外数', '総合%', 'ランク (S〜F)'].forEach((label) => {
-      const tr = document.createElement('tr');
-      tr.className = 'evalv2-summary-row';
-      const th = document.createElement('th');
-      th.scope = 'row';
-      th.className = 'evalv2-preview-sticky-col';
-      th.textContent = label;
-      tr.appendChild(th);
-      plans.forEach(() => {
+      }
+      SUMMARY_LABELS.forEach((label, idx) => {
         const td = document.createElement('td');
+        if (idx === 0) td.classList.add('evalv2-summary-col');
         if (label.indexOf('ランク') === 0) {
           td.textContent = '—';
         } else {
-          td.className = 'evalv2-preview-unknown';
+          td.classList.add('evalv2-preview-unknown');
           td.textContent = '?';
         }
         tr.appendChild(td);
