@@ -115,17 +115,13 @@
               <input type="checkbox" id="campaign-toggle" class="form-check-input">
               🆕 新規契約キャンペーン適用
             </label>
-            <label class="filter-option-label">
-              <input type="checkbox" id="card-view-toggle" class="form-check-input">
-              🃏 カード表示（横長カード型ランキング）
-            </label>
           </div>
         </details>
 
         <!-- evalv2 プレビュー（?evalv2=preview のときのみ表示・本番4軸表示は不変） -->
         <section id="evalv2-preview-section" class="evalv2-preview-section" hidden aria-labelledby="evalv2-preview-heading">
           <div class="evalv2-preview-banner" role="status">
-            <strong>プレビューモード</strong>（URL: <code>?evalv2=preview</code>）— 実測未取得のため数値はすべて <code>?</code>、S〜F ランクは <code>—</code>。総合%は<strong>計算しません</strong>。本番の4軸（S/A/B/C）表示は変更ありません。
+            <strong>プレビューモード</strong>（URL: <code>?evalv2=preview</code>）— 実測未取得のため数値はすべて <code>?</code>、S〜F ランクは <code>—</code>。総合%は<strong>計算しません</strong>。下の折りたたみから従来のプラン一覧表を開けます。
           </div>
           <h3 id="evalv2-preview-heading" class="evalv2-preview-title">🔬 新評価方式（pct100-v2）比較表 — プレビュー</h3>
           <p class="evalv2-preview-note">帯ごとにタブ切替（TOP／STANDARD／LIGHT）。各タブは当該帯の5項目を列表示し、プランは行のまま（行×列の転置形式）。LIGHTタブのみ「共通」列を追加。実測の持ち・トークンは採点前に別途合意が必要です。プランは <code>subscriptions_tier.json</code> の <code>continuity.rule</code> 等で「回復あり／要確認」の2表に分けます。</p>
@@ -215,28 +211,25 @@
           </div>
         </section>
 
-        <!-- カード型ランキングUI（横長） — ?evalv2=preview のときのみ表示 -->
-        <section id="evalv2-preview-cards" class="evalv2-preview-card-section" hidden aria-labelledby="evalv2-preview-cards-heading">
-          <h3 id="evalv2-preview-cards-heading" class="evalv2-preview-title">🔬 新評価方式（pct100-v2）比較 — カード表示</h3>
-          <div class="evalv2-cards-grid" role="list"></div>
-        </section>
-
-        <!-- サブスク比較テーブルコンテナ（4列スリム構成） -->
-        <div class="model-table-container">
-          <table class="model-table sub-table" aria-label="主要AI月額定額プラン比較表">
-            <thead>
-              <tr>
-                <th scope="col" class="col-sub-name">サービス名 / 提供元</th>
-                <th scope="col" class="th-deal col-sub-deal">月額料金・利用枠・特典</th>
-                <th scope="col" class="col-sub-agent">🤖 エージェント機能 & 搭載モデル (2026)</th>
-                <th scope="col" class="col-sub-desc">主な特徴・おすすめ用途</th>
-              </tr>
-            </thead>
-            <tbody id="sub-table-body">
-              <!-- JSで安全に動的生成 -->
-            </tbody>
-          </table>
-        </div>
+        <!-- サブスク比較テーブル（本番4軸）。プレビューURLでは details を既定閉じ、通常URLでは常時展開 -->
+        <details id="legacy-sub-table-shell" class="legacy-sub-table-shell legacy-sub-table-shell--production" open>
+          <summary class="legacy-sub-table-summary">本番表示（4軸 S/A/B/C・プラン行表）を開く</summary>
+          <div class="model-table-container">
+            <table class="model-table sub-table" aria-label="主要AI月額定額プラン比較表">
+              <thead>
+                <tr>
+                  <th scope="col" class="col-sub-name">サービス名 / 提供元</th>
+                  <th scope="col" class="th-deal col-sub-deal">月額料金・利用枠・特典</th>
+                  <th scope="col" class="col-sub-agent">🤖 エージェント機能 & 搭載モデル (2026)</th>
+                  <th scope="col" class="col-sub-desc">主な特徴・おすすめ用途</th>
+                </tr>
+              </thead>
+              <tbody id="sub-table-body">
+                <!-- JSで安全に動的生成 -->
+              </tbody>
+            </table>
+          </div>
+        </details>
 
         <!-- サブスク vs API 選び方ガイド -->
         <div class="sub-guide-box">
