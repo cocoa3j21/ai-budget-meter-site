@@ -128,32 +128,89 @@
             <strong>プレビューモード</strong>（URL: <code>?evalv2=preview</code>）— 実測未取得のため数値はすべて <code>?</code>、S〜F ランクは <code>—</code>。総合%は<strong>計算しません</strong>。本番の4軸（S/A/B/C）表示は変更ありません。
           </div>
           <h3 id="evalv2-preview-heading" class="evalv2-preview-title">🔬 新評価方式（pct100-v2）比較表 — プレビュー</h3>
-          <p class="evalv2-preview-note">持ち・トークン（配点45%相当）は実測と同意が必要です。以下は stage119 設計に沿った項目レイアウトの確認用です。プランは <code>subscriptions_tier.json</code> の <code>continuity.rule</code> 等で「回復あり／未確認」に分けた2表です。</p>
+          <p class="evalv2-preview-note">帯ごとにタブ切替（TOP／STANDARD／LIGHT）。各タブは当該帯の5項目を列表示し、プランは行のまま（行×列の転置形式）。LIGHTタブのみ「共通」列を追加。実測の持ち・トークンは採点前に別途合意が必要です。プランは <code>subscriptions_tier.json</code> の <code>continuity.rule</code> 等で「回復あり／要確認」の2表に分けます。</p>
           <ul id="evalv2-preview-legend" class="evalv2-preview-legend"></ul>
-          <div class="evalv2-preview-group">
-            <h4 class="evalv2-preview-group-title">枠・トークンが時間経過で回復するプラン</h4>
-            <p class="evalv2-preview-group-sub">分類: <code>continuity.rule</code> が短期ローリング／週次リセット、または <code>work_capacity.cycle_type</code> が rolling_5h・weekly・daily_weekly（tier JSON 記載のみ）</p>
-            <div class="model-table-container evalv2-preview-table-wrap">
-              <table class="model-table evalv2-preview-table" aria-label="pct100-v2 プレビュー — 回復ありプラン">
-                <thead>
-                  <tr id="evalv2-preview-band-row-recovery" class="evalv2-band-row"></tr>
-                  <tr id="evalv2-preview-metric-row-recovery" class="evalv2-metric-head-row"></tr>
-                </thead>
-                <tbody id="evalv2-preview-table-body-recovery"></tbody>
-              </table>
+          <nav id="evalv2-preview-band-tablist" class="filter-tab-bar evalv2-preview-band-tablist" role="tablist" aria-label="pct100-v2 評価帯タブ">
+            <button type="button" class="filter-tab active evalv2-preview-band-tab" id="evalv2-preview-tab-top" data-evalv2-band-tab="top" role="tab" aria-selected="true" aria-controls="evalv2-preview-pane-top">TOP帯</button>
+            <button type="button" class="filter-tab evalv2-preview-band-tab" id="evalv2-preview-tab-standard" data-evalv2-band-tab="standard" role="tab" aria-selected="false" aria-controls="evalv2-preview-pane-standard">STANDARD帯</button>
+            <button type="button" class="filter-tab evalv2-preview-band-tab" id="evalv2-preview-tab-light" data-evalv2-band-tab="light" role="tab" aria-selected="false" aria-controls="evalv2-preview-pane-light">LIGHT帯</button>
+          </nav>
+          <div id="evalv2-preview-pane-top" class="evalv2-preview-band-pane" data-evalv2-band-pane="top" role="tabpanel" aria-labelledby="evalv2-preview-tab-top">
+            <div class="evalv2-preview-group">
+              <h4 class="evalv2-preview-group-title">枠・トークンが時間経過で回復するプラン</h4>
+              <p class="evalv2-preview-group-sub">分類: <code>continuity.rule</code> が短期ローリング／週次リセット、または <code>work_capacity.cycle_type</code> が rolling_5h・weekly・daily_weekly（tier JSON 記載のみ）</p>
+              <div class="model-table-container evalv2-preview-table-wrap">
+                <table class="model-table evalv2-preview-table" aria-label="TOP帯 — 回復ありプラン">
+                  <thead>
+                    <tr id="evalv2-preview-head-row-recovery-top" class="evalv2-preview-head-row"></tr>
+                  </thead>
+                  <tbody id="evalv2-preview-table-body-recovery-top"></tbody>
+                </table>
+              </div>
+            </div>
+            <div class="evalv2-preview-group">
+              <h4 class="evalv2-preview-group-title">回復なし／未確認・要確認プラン</h4>
+              <p class="evalv2-preview-group-sub">月次固定リセットのみ・rule 未知・tier 未登録プランなど（推測で回復ありに含めません）</p>
+              <div class="model-table-container evalv2-preview-table-wrap">
+                <table class="model-table evalv2-preview-table" aria-label="TOP帯 — 要確認プラン">
+                  <thead>
+                    <tr id="evalv2-preview-head-row-no-recovery-top" class="evalv2-preview-head-row"></tr>
+                  </thead>
+                  <tbody id="evalv2-preview-table-body-no-recovery-top"></tbody>
+                </table>
+              </div>
             </div>
           </div>
-          <div class="evalv2-preview-group">
-            <h4 class="evalv2-preview-group-title">回復なし／未確認・要確認プラン</h4>
-            <p class="evalv2-preview-group-sub">月次固定リセットのみ・rule 未知・tier 未登録プランなど（推測で回復ありに含めません）</p>
-            <div class="model-table-container evalv2-preview-table-wrap">
-              <table class="model-table evalv2-preview-table" aria-label="pct100-v2 プレビュー — 回復なし・要確認プラン">
-                <thead>
-                  <tr id="evalv2-preview-band-row-no-recovery" class="evalv2-band-row"></tr>
-                  <tr id="evalv2-preview-metric-row-no-recovery" class="evalv2-metric-head-row"></tr>
-                </thead>
-                <tbody id="evalv2-preview-table-body-no-recovery"></tbody>
-              </table>
+          <div id="evalv2-preview-pane-standard" class="evalv2-preview-band-pane" data-evalv2-band-pane="standard" role="tabpanel" aria-labelledby="evalv2-preview-tab-standard" hidden>
+            <div class="evalv2-preview-group">
+              <h4 class="evalv2-preview-group-title">枠・トークンが時間経過で回復するプラン</h4>
+              <p class="evalv2-preview-group-sub">分類: <code>continuity.rule</code> が短期ローリング／週次リセット、または <code>work_capacity.cycle_type</code> が rolling_5h・weekly・daily_weekly（tier JSON 記載のみ）</p>
+              <div class="model-table-container evalv2-preview-table-wrap">
+                <table class="model-table evalv2-preview-table" aria-label="STANDARD帯 — 回復ありプラン">
+                  <thead>
+                    <tr id="evalv2-preview-head-row-recovery-standard" class="evalv2-preview-head-row"></tr>
+                  </thead>
+                  <tbody id="evalv2-preview-table-body-recovery-standard"></tbody>
+                </table>
+              </div>
+            </div>
+            <div class="evalv2-preview-group">
+              <h4 class="evalv2-preview-group-title">回復なし／未確認・要確認プラン</h4>
+              <p class="evalv2-preview-group-sub">月次固定リセットのみ・rule 未知・tier 未登録プランなど（推測で回復ありに含めません）</p>
+              <div class="model-table-container evalv2-preview-table-wrap">
+                <table class="model-table evalv2-preview-table" aria-label="STANDARD帯 — 要確認プラン">
+                  <thead>
+                    <tr id="evalv2-preview-head-row-no-recovery-standard" class="evalv2-preview-head-row"></tr>
+                  </thead>
+                  <tbody id="evalv2-preview-table-body-no-recovery-standard"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+          <div id="evalv2-preview-pane-light" class="evalv2-preview-band-pane" data-evalv2-band-pane="light" role="tabpanel" aria-labelledby="evalv2-preview-tab-light" hidden>
+            <div class="evalv2-preview-group">
+              <h4 class="evalv2-preview-group-title">枠・トークンが時間経過で回復するプラン</h4>
+              <p class="evalv2-preview-group-sub">分類: <code>continuity.rule</code> が短期ローリング／週次リセット、または <code>work_capacity.cycle_type</code> が rolling_5h・weekly・daily_weekly（tier JSON 記載のみ）</p>
+              <div class="model-table-container evalv2-preview-table-wrap">
+                <table class="model-table evalv2-preview-table" aria-label="LIGHT帯 — 回復ありプラン">
+                  <thead>
+                    <tr id="evalv2-preview-head-row-recovery-light" class="evalv2-preview-head-row"></tr>
+                  </thead>
+                  <tbody id="evalv2-preview-table-body-recovery-light"></tbody>
+                </table>
+              </div>
+            </div>
+            <div class="evalv2-preview-group">
+              <h4 class="evalv2-preview-group-title">回復なし／未確認・要確認プラン</h4>
+              <p class="evalv2-preview-group-sub">月次固定リセットのみ・rule 未知・tier 未登録プランなど（推測で回復ありに含めません）</p>
+              <div class="model-table-container evalv2-preview-table-wrap">
+                <table class="model-table evalv2-preview-table" aria-label="LIGHT帯 — 要確認プラン">
+                  <thead>
+                    <tr id="evalv2-preview-head-row-no-recovery-light" class="evalv2-preview-head-row"></tr>
+                  </thead>
+                  <tbody id="evalv2-preview-table-body-no-recovery-light"></tbody>
+                </table>
+              </div>
             </div>
           </div>
         </section>

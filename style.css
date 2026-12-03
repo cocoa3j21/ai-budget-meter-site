@@ -4280,6 +4280,15 @@ body.dark-theme .sub-provider-tag {
   margin: 0;
 }
 
+.evalv2-preview-band-tablist {
+  margin: 0.35rem 0 0.85rem;
+  flex-wrap: wrap;
+}
+
+.evalv2-preview-band-pane[hidden] {
+  display: none;
+}
+
 .evalv2-preview-group {
   margin: 0 0 1rem;
 }
@@ -4309,16 +4318,12 @@ body.dark-theme .sub-provider-tag {
   background: var(--table-sticky-bg, #1e293b);
 }
 
+.evalv2-preview-table .evalv2-preview-head-row th,
 .evalv2-preview-table .evalv2-band-row th {
   font-weight: 600;
   background: var(--band-row-bg, rgba(51, 65, 85, 0.35));
   text-align: center;
   font-size: 0.82rem;
-}
-
-.evalv2-preview-table .evalv2-metric-head-row th {
-  font-size: 0.72rem;
-  font-weight: 500;
   white-space: nowrap;
   vertical-align: bottom;
   padding: 0.35rem 0.45rem;
@@ -4334,6 +4339,10 @@ body.dark-theme .sub-provider-tag {
   font-weight: 600;
 }
 
+.evalv2-preview-table .evalv2-preview-common-col {
+  border-left: 1px dashed var(--border-muted, #64748b);
+}
+
 body.theme-light .evalv2-preview-section {
   background: #f8fafc;
   border-color: #cbd5e1;
@@ -4343,6 +4352,7 @@ body.theme-light .evalv2-preview-table .evalv2-preview-sticky-col {
   background: #f1f5f9;
 }
 
+body.theme-light .evalv2-preview-table .evalv2-preview-head-row th,
 body.theme-light .evalv2-preview-table .evalv2-band-row th {
   background: #e2e8f0;
 }

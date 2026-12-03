@@ -32,7 +32,15 @@
     }
   })();
 
-  /** pct100-v2 プレビュー行定義（表示のみ・点数は算出しない） */
+  /** pct100-v2 プレビュー帯定義（表示のみ・1帯=1列に集約） */
+  const EVALV2_PREVIEW_SUMMARY_LABELS = ['適用最大', '除外数', '総合%', 'ランク (S〜F)'];
+  /** ?evalv2=preview の帯タブ（TOP / STANDARD / LIGHT） */
+  const EVALV2_PREVIEW_TAB_BANDS = [
+    { tabId: 'top', tabLabel: 'TOP帯', bandLabel: 'TOP帯' },
+    { tabId: 'standard', tabLabel: 'STANDARD帯', bandLabel: 'STANDARD帯' },
+    { tabId: 'light', tabLabel: 'LIGHT帯', bandLabel: 'LIGHT帯' },
+  ];
+  const EVALV2_PREVIEW_COMMON_BAND_LABEL = '共通';
   const EVALV2_PREVIEW_BANDS = [
     {
       bandLabel: '実測（要同意）',
@@ -2789,52 +2797,97 @@
     return 'no_recovery';
   }
 
-  function buildEvalv2PreviewTableHeader(bandRow, metricRow, metricColumns) {
-    if (!bandRow || !metricRow) return;
-    const SUMMARY_LABELS = ['適用最大', '除外数', '総合%', 'ランク (S〜F)'];
-    bandRow.textContent = '';
-    metricRow.textContent = '';
+  function evalv2PreviewBandHeaderLabel(band) {
+    if (band.bandLabel === '実測（要同意）') {
+      return '持ち・トークン（実測・45%）';
+    }
+    return band.bandLabel;
+  }
+
+  function evalv2PreviewBandTooltip(band) {
+    const header = evalv2PreviewBandHeaderLabel(band);
+    const items = band.rows.map((row) => row.label).join(' / ');
+    return items ? `${header}: ${items}` : header;
+  }
+
+  function evalv2PreviewMetricShortLabel(rowLabel) {
+    if (typeof rowLabel !== 'string') return '—';
+    const paren = rowLabel.indexOf(' (');
+    return paren >= 0 ? rowLabel.slice(0, paren) : rowLabel;
+  }
+
+  function evalv2PreviewBandByLabel(bandLabel) {
+    return EVALV2_PREVIEW_BANDS.find((b) => b.bandLabel === bandLabel) || null;
+  }
+
+  function evalv2PreviewTabBandConfig(tabId) {
+    return EVALV2_PREVIEW_TAB_BANDS.find((t) => t.tabId === tabId) || null;
+  }
+
+  function evalv2PreviewSummaryCellTitle() {
+    return EVALV2_PREVIEW_SUMMARY_LABELS.map((label) => {
+      if (label.indexOf('ランク') === 0) return `${label}: —`;
+      return `${label}: ?`;
+    }).join(' / ');
+  }
+
+  /** 帯タブ1枚分の列定義（プラン列・集計列は別途） */
+  function evalv2PreviewColumnsForTab(tabId) {
+    const tabCfg = evalv2PreviewTabBandConfig(tabId);
+    if (!tabCfg) return [];
+    const band = evalv2PreviewBandByLabel(tabCfg.bandLabel);
+    if (!band || !Array.isArray(band.rows)) return [];
+    const cols = band.rows.map((row) => ({
+      kind: 'metric',
+      header: evalv2PreviewMetricShortLabel(row.label),
+      title: row.label,
+    }));
+    if (tabId === 'light') {
+      const commonBand = evalv2PreviewBandByLabel(EVALV2_PREVIEW_COMMON_BAND_LABEL);
+      if (commonBand) {
+        cols.push({
+          kind: 'common',
+          header: '共通',
+          title: evalv2PreviewBandTooltip(commonBand),
+        });
+      }
+    }
+    return cols;
+  }
+
+  function buildEvalv2PreviewTableHeader(headerRow, tabId) {
+    if (!headerRow) return;
+    headerRow.textContent = '';
 
     const planCorner = document.createElement('th');
     planCorner.scope = 'col';
-    planCorner.rowSpan = 2;
     planCorner.className = 'evalv2-preview-sticky-col';
     planCorner.textContent = 'プラン';
-    bandRow.appendChild(planCorner);
+    headerRow.appendChild(planCorner);
 
-    EVALV2_PREVIEW_BANDS.forEach((band) => {
+    evalv2PreviewColumnsForTab(tabId).forEach((col) => {
       const th = document.createElement('th');
       th.scope = 'col';
-      th.colSpan = band.rows.length;
-      th.textContent = band.bandLabel;
-      bandRow.appendChild(th);
+      th.textContent = col.header;
+      th.title = col.title || col.header;
+      if (col.kind === 'common') {
+        th.classList.add('evalv2-preview-common-col');
+      }
+      headerRow.appendChild(th);
     });
-    const summaryBandTh = document.createElement('th');
-    summaryBandTh.scope = 'col';
-    summaryBandTh.colSpan = SUMMARY_LABELS.length;
-    summaryBandTh.textContent = '集計';
-    summaryBandTh.className = 'evalv2-summary-col';
-    bandRow.appendChild(summaryBandTh);
 
-    metricColumns.forEach((col) => {
-      const th = document.createElement('th');
-      th.scope = 'col';
-      th.textContent = col.label;
-      th.title = `${col.bandLabel} — ${col.label}`;
-      metricRow.appendChild(th);
-    });
-    SUMMARY_LABELS.forEach((label, idx) => {
-      const th = document.createElement('th');
-      th.scope = 'col';
-      th.textContent = label;
-      if (idx === 0) th.classList.add('evalv2-summary-col');
-      metricRow.appendChild(th);
-    });
+    const summaryTh = document.createElement('th');
+    summaryTh.scope = 'col';
+    summaryTh.textContent = '集計';
+    summaryTh.className = 'evalv2-summary-col';
+    summaryTh.title = EVALV2_PREVIEW_SUMMARY_LABELS.join(' / ');
+    headerRow.appendChild(summaryTh);
   }
 
-  function appendEvalv2PreviewPlanRows(tbody, plans, metricCellCount) {
+  function appendEvalv2PreviewPlanRows(tbody, plans, tabId) {
     if (!tbody) return;
-    const SUMMARY_LABELS = ['適用最大', '除外数', '総合%', 'ランク (S〜F)'];
+    const columns = evalv2PreviewColumnsForTab(tabId);
+    const summaryTitle = evalv2PreviewSummaryCellTitle();
     tbody.textContent = '';
     const frag = document.createDocumentFragment();
 
@@ -2846,27 +2899,55 @@
       th.textContent = plan.name || plan.id || '—';
       tr.appendChild(th);
 
-      for (let i = 0; i < metricCellCount; i += 1) {
+      columns.forEach((col) => {
         const td = document.createElement('td');
         td.className = 'evalv2-preview-unknown';
-        td.textContent = '?';
-        tr.appendChild(td);
-      }
-      SUMMARY_LABELS.forEach((label, idx) => {
-        const td = document.createElement('td');
-        if (idx === 0) td.classList.add('evalv2-summary-col');
-        if (label.indexOf('ランク') === 0) {
-          td.textContent = '—';
-        } else {
-          td.classList.add('evalv2-preview-unknown');
-          td.textContent = '?';
+        if (col.kind === 'common') {
+          td.classList.add('evalv2-preview-common-col');
         }
+        td.textContent = '?';
+        td.title = col.title || col.header;
         tr.appendChild(td);
       });
+
+      const summaryTd = document.createElement('td');
+      summaryTd.className = 'evalv2-summary-col evalv2-preview-unknown';
+      summaryTd.textContent = '?';
+      summaryTd.title = summaryTitle;
+      summaryTd.setAttribute('aria-label', summaryTitle);
+      tr.appendChild(summaryTd);
+
       frag.appendChild(tr);
     });
 
     tbody.appendChild(frag);
+  }
+
+  function setEvalv2PreviewActiveBandTab(tabId) {
+    const tablist = document.getElementById('evalv2-preview-band-tablist');
+    if (!tablist) return;
+    const targetId = tabId || 'top';
+    tablist.querySelectorAll('[data-evalv2-band-tab]').forEach((btn) => {
+      const active = btn.getAttribute('data-evalv2-band-tab') === targetId;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+    document.querySelectorAll('[data-evalv2-band-pane]').forEach((pane) => {
+      const show = pane.getAttribute('data-evalv2-band-pane') === targetId;
+      pane.hidden = !show;
+    });
+  }
+
+  function bindEvalv2PreviewBandTabs() {
+    const tablist = document.getElementById('evalv2-preview-band-tablist');
+    if (!tablist || tablist.dataset.evalv2BandTabsBound) return;
+    tablist.dataset.evalv2BandTabsBound = '1';
+    tablist.querySelectorAll('[data-evalv2-band-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const tabId = btn.getAttribute('data-evalv2-band-tab');
+        if (tabId) setEvalv2PreviewActiveBandTab(tabId);
+      });
+    });
   }
 
   /**
@@ -2875,21 +2956,18 @@
   function renderEvalv2Preview() {
     const section = document.getElementById('evalv2-preview-section');
     const legendEl = document.getElementById('evalv2-preview-legend');
-    const previewGroups = [
-      {
-        group: 'recovery',
-        bandRow: document.getElementById('evalv2-preview-band-row-recovery'),
-        metricRow: document.getElementById('evalv2-preview-metric-row-recovery'),
-        tbody: document.getElementById('evalv2-preview-table-body-recovery'),
-      },
-      {
-        group: 'no_recovery',
-        bandRow: document.getElementById('evalv2-preview-band-row-no-recovery'),
-        metricRow: document.getElementById('evalv2-preview-metric-row-no-recovery'),
-        tbody: document.getElementById('evalv2-preview-table-body-no-recovery'),
-      },
-    ];
-    if (!section || previewGroups.some((g) => !g.bandRow || !g.metricRow || !g.tbody)) return;
+    const previewSlots = [];
+    EVALV2_PREVIEW_TAB_BANDS.forEach((tab) => {
+      ['recovery', 'no-recovery'].forEach((groupKey) => {
+        previewSlots.push({
+          tabId: tab.tabId,
+          group: groupKey === 'recovery' ? 'recovery' : 'no_recovery',
+          headerRow: document.getElementById(`evalv2-preview-head-row-${groupKey}-${tab.tabId}`),
+          tbody: document.getElementById(`evalv2-preview-table-body-${groupKey}-${tab.tabId}`),
+        });
+      });
+    });
+    if (!section || previewSlots.some((s) => !s.headerRow || !s.tbody)) return;
 
     if (!evalv2PreviewMode) {
       section.hidden = true;
@@ -2920,21 +2998,17 @@
       (a.name || '').localeCompare(b.name || '', 'ja')
     );
 
-    const metricColumns = [];
-    EVALV2_PREVIEW_BANDS.forEach((band) => {
-      band.rows.forEach((row) => {
-        metricColumns.push({ bandLabel: band.bandLabel, label: row.label });
-      });
-    });
-    const metricCellCount = metricColumns.length;
     const recoveryPlans = plans.filter((p) => classifyEvalv2PreviewRecoveryGroup(p) === 'recovery');
     const noRecoveryPlans = plans.filter((p) => classifyEvalv2PreviewRecoveryGroup(p) !== 'recovery');
 
-    previewGroups.forEach((slot) => {
+    previewSlots.forEach((slot) => {
       const groupPlans = slot.group === 'recovery' ? recoveryPlans : noRecoveryPlans;
-      buildEvalv2PreviewTableHeader(slot.bandRow, slot.metricRow, metricColumns);
-      appendEvalv2PreviewPlanRows(slot.tbody, groupPlans, metricCellCount);
+      buildEvalv2PreviewTableHeader(slot.headerRow, slot.tabId);
+      appendEvalv2PreviewPlanRows(slot.tbody, groupPlans, slot.tabId);
     });
+
+    bindEvalv2PreviewBandTabs();
+    setEvalv2PreviewActiveBandTab('top');
 
     renderEvalv2PreviewCards(); // 【ステージ171】カード型ランキングUI（?evalv2=preview のときのみ有効）
 
