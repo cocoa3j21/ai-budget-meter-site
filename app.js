@@ -23,12 +23,14 @@
   const DEFAULT_RATE = 155;
   const FETCH_TIMEOUT_MS = 8000;
 
-  /** B案: URL に ?evalv2=preview があるときだけ S〜F 比較表プレビューを表示（採点・tier データは不変） */
-  const evalv2PreviewMode = (() => {
+  /** pct100-v2 帯タブUI（本番既定）。?evalv2=legacy で従来レイアウト（4軸表のみ・常時展開）へ */
+  const evalv2LayoutEnabled = (() => {
     try {
-      return new URLSearchParams(window.location.search).get('evalv2') === 'preview';
+      const v = new URLSearchParams(window.location.search).get('evalv2');
+      if (v === 'legacy') return false;
+      return true;
     } catch (_) {
-      return false;
+      return true;
     }
   })();
 
@@ -1763,33 +1765,27 @@
   }
 
   /**
-   * 【ステージ169 B'】プレビュー判定。`?evalv2=preview` のときだけ true。
-   * 実測が未取得の間は数値を確定させない（未計測は「?」表示）。採点式は変更しない。
+   * 帯別表は ? 表示のまま。折りたたみ内の従来4軸表は S/A/B/C 総合点（total_score）を表示する。
+   * ?evalv2=preview は本番と同義（ブックマーク互換）。
    */
   function isEvalv2Preview() {
-    try {
-      const params = new URLSearchParams(window.location.search);
-      return params.get('evalv2') === 'preview';
-    } catch (e) {
-      return false;
-    }
+    return false;
   }
 
   /**
-   * 【ステージ169 B'】プレビュー用の固定バナー（S〜Fの凡例と「?」の意味）。
-   * プレビュー時のみ表示し、通常表示には一切影響しない（position:fixed のためレイアウト非干渉）。
+   * pct100-v2 試行中の固定バナー（S〜F凡例と「?」の意味）。帯タブUI表示時のみ。
    */
   function ensureEvalv2PreviewBanner() {
-    if (!isEvalv2Preview()) return;
+    if (!evalv2LayoutEnabled) return;
     if (document.getElementById('evalv2-preview-banner')) return;
     const bar = document.createElement('div');
     bar.id = 'evalv2-preview-banner';
     bar.setAttribute('role', 'note');
     bar.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:9999;padding:8px 12px;' +
       'background:#111827;color:#f9fafb;font-size:12px;line-height:1.5;border-top:2px solid #f59e0b;';
-    bar.textContent = 'S〜Fプレビュー（実測未取得・数値は未確定）: ' +
+    bar.textContent = '新評価方式 pct100-v2（試行中・実測未取得）: ' +
       'S 90%以上 / A 80〜90 / B 70〜80 / C 60〜70 / D 50〜60 / E 40〜50 / F 40%未満。' +
-      '「?」は未計測（実測後に確定）です。解除はURLの ?evalv2=preview を外してください。';
+      '帯別表の「?」は未計測。従来4軸（S/A/B/C）は下の表で従来どおり表示。従来レイアウトのみ: ?evalv2=legacy';
     (document.body || document.documentElement).appendChild(bar);
   }
 
@@ -2951,12 +2947,12 @@
   }
 
   /**
-   * プレビュー時は本番4列表を details で既定閉じ。通常URLでは常時展開（summary 非表示）。
+   * 帯タブUI（本番既定）時は従来4軸表を details で既定閉じ。?evalv2=legacy では常時展開。
    */
   function applyLegacySubTablePreviewShell() {
     const shell = document.getElementById('legacy-sub-table-shell');
     if (!shell) return;
-    if (evalv2PreviewMode) {
+    if (evalv2LayoutEnabled) {
       shell.classList.remove('legacy-sub-table-shell--production');
       shell.removeAttribute('open');
     } else {
@@ -2966,14 +2962,14 @@
   }
 
   /**
-   * B案プレビュー: ?evalv2=preview 時のみ、全セル ?・ランク — の比較表を描画（total_percent は計算しない）
+   * pct100-v2 帯別比較表（本番既定）: セルは ?・ランク —（total_percent は計算しない）
    */
   function renderEvalv2Preview() {
     const section = document.getElementById('evalv2-preview-section');
     if (!section) return;
 
     applyLegacySubTablePreviewShell();
-    if (!evalv2PreviewMode) {
+    if (!evalv2LayoutEnabled) {
       section.hidden = true;
       return;
     }
@@ -3146,7 +3142,7 @@
   function init() {
     initDom();
     applyLegacySubTablePreviewShell();
-    ensureEvalv2PreviewBanner();  // ステージ169 B': ?evalv2=preview のときだけS〜F凡例を表示
+    ensureEvalv2PreviewBanner();  // pct100-v2 帯タブUI時の S〜F 凡例
     initTheme();
     loadSettingsAndCache();
     loadTierData();

@@ -4109,12 +4109,12 @@ body.dark-theme .sub-provider-tag {
 
 .rank-hero-f { background: #991b1b; color: #fef2f2; }
 
-/* evalv2 プレビュー（?evalv2=preview のみ表示） */
+/* pct100-v2 帯別比較（本番既定） */
 .evalv2-preview-section[hidden] {
   display: none;
 }
 
-/* プレビュー時: 本番4列表は details で折りたたみ。通常URLでは summary 非表示・常時展開 */
+/* 帯タブUI時: 従来4軸表は details で折りたたみ。?evalv2=legacy では summary 非表示・常時展開 */
 .legacy-sub-table-shell {
   margin-top: 0.75rem;
 }

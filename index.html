@@ -123,12 +123,12 @@
           </div>
         </details>
 
-        <!-- evalv2 プレビュー（?evalv2=preview のときのみ表示・本番4軸表示は不変） -->
-        <section id="evalv2-preview-section" class="evalv2-preview-section" hidden aria-labelledby="evalv2-preview-heading">
+        <!-- pct100-v2 帯別比較（本番既定）。?evalv2=legacy で従来4軸のみ -->
+        <section id="evalv2-preview-section" class="evalv2-preview-section" aria-labelledby="evalv2-preview-heading">
           <div class="evalv2-preview-banner" role="status">
-            <strong>プレビューモード</strong>（URL: <code>?evalv2=preview</code>）— 実測未取得のため数値はすべて <code>?</code>、S〜F ランクは <code>—</code>。総合%は<strong>計算しません</strong>。下の折りたたみから従来のプラン一覧表を開けます。
+            <strong>新評価方式（pct100-v2）試行中</strong>— 帯別表は実測未取得のため <code>?</code>、S〜F は <code>—</code>。従来の4軸（S/A/B/C）比較は下の折りたたみから開けます（<code>?evalv2=legacy</code> で従来レイアウトのみ）。
           </div>
-          <h3 id="evalv2-preview-heading" class="evalv2-preview-title">🔬 新評価方式（pct100-v2）比較表 — プレビュー</h3>
+          <h3 id="evalv2-preview-heading" class="evalv2-preview-title">🔬 新評価方式（pct100-v2）比較表</h3>
           <p class="evalv2-preview-note">帯ごとにタブ切替（TOP／STANDARD／LIGHT）。各タブは当該帯の5項目を列表示し、プランは行のまま（行×列の転置形式）。LIGHTタブのみ「共通」列を追加。実測の持ち・トークンは採点前に別途合意が必要です。プランは <code>subscriptions_tier.json</code> の <code>continuity.rule</code> 等で「回復あり／要確認」の2表に分けます。</p>
           <ul id="evalv2-preview-legend" class="evalv2-preview-legend"></ul>
           <nav id="evalv2-preview-band-tablist" class="filter-tab-bar evalv2-preview-band-tablist" role="tablist" aria-label="pct100-v2 評価帯タブ">
@@ -216,14 +216,18 @@
           </div>
         </section>
 
-        <!-- サブスク比較テーブル（本番4軸）。プレビューURLでは details を既定閉じ、通常URLでは常時展開 -->
-        <details id="legacy-sub-table-shell" class="legacy-sub-table-shell legacy-sub-table-shell--production" open>
+        <!-- サブスク比較テーブル（従来4軸 S/A/B/C）。帯タブUI時は details 既定閉じ -->
+        <details id="legacy-sub-table-shell" class="legacy-sub-table-shell">
           <script>
             (function (shell) {
               try {
-                if (new URLSearchParams(location.search).get('evalv2') === 'preview') {
+                const v = new URLSearchParams(location.search).get('evalv2');
+                if (v !== 'legacy') {
                   shell.removeAttribute('open');
                   shell.classList.remove('legacy-sub-table-shell--production');
+                } else {
+                  shell.classList.add('legacy-sub-table-shell--production');
+                  shell.setAttribute('open', '');
                 }
               } catch (_) {}
             })(document.currentScript.parentElement);
