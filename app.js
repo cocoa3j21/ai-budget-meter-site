@@ -3353,6 +3353,35 @@
     window.evaluation_scale = 'pct100-v2';
   }
 
+  function evalv2RankOrder(rank) {
+    const order = { S: 0, A: 1, B: 2, C: 3, D: 4, E: 5, F: 6 };
+    return order[rank] != null ? order[rank] : 98;
+  }
+
+  function evalv2PlanSortKey(plan) {
+    const m = evalv2MeasuredPlan(plan.id);
+    const ei = findTierEvalInfoForPlan(plan);
+    const pending = !ei || ei.is_pending === true;
+    const pct = (m && typeof m.total_percent === 'number' && isFinite(m.total_percent))
+      ? m.total_percent
+      : (ei && typeof ei.total_score === 'number' && isFinite(ei.total_score) ? ei.total_score : null);
+    const rank = (m && typeof m.rank === 'string' && m.rank)
+      ? m.rank
+      : (pct != null ? calcPct100Score(pct) : '—');
+    return { pending, ro: pending ? 99 : evalv2RankOrder(rank), pct: pct == null ? -1 : pct };
+  }
+
+  function sortEvalv2PlansByRank(list) {
+    return list.slice().sort((a, b) => {
+      const ka = evalv2PlanSortKey(a);
+      const kb = evalv2PlanSortKey(b);
+      if (ka.pending !== kb.pending) return ka.pending ? 1 : -1;
+      if (ka.ro !== kb.ro) return ka.ro - kb.ro;
+      if (kb.pct !== ka.pct) return kb.pct - ka.pct;
+      return (a.name || '').localeCompare(b.name || '', 'ja');
+    });
+  }
+
   function renderEvalv2SingleTable(tabId) {
     const section = document.getElementById('evalv2-preview-section');
     if (!section) return;
@@ -3383,7 +3412,7 @@
     c.style.display = 'none';
 
     tbody.textContent = '';
-    const plans = subscriptionPlans.slice().sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ja'));
+    const plans = sortEvalv2PlansByRank(subscriptionPlans);
     const recovery = plans.filter((p) => classifyEvalv2PreviewRecoveryGroup(p) === 'recovery');
     const noRecovery = plans.filter((p) => classifyEvalv2PreviewRecoveryGroup(p) !== 'recovery');
     const frag = document.createDocumentFragment();
