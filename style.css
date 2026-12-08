@@ -16,6 +16,11 @@
 #evalv2-single-table-wrap .evalv2-group-head { background: var(--color-surface-sub); font-weight: 700; }
 #evalv2-single-table-wrap tr.evalv2-group-row .evalv2-group-cell { background: var(--color-surface-sub); font-weight: 700; }
 #evalv2-single-table-wrap .evalv2-preview-sticky-col { position: sticky; left: 0; background: var(--color-surface); z-index: 1; }
+#evalv2-single-table-wrap .evalv2-pack-cell { white-space: normal; }
+#evalv2-single-table-wrap .evalv2-metric-pack { display: grid; grid-template-columns: repeat(2, minmax(70px, auto)); gap: 2px 10px; }
+#evalv2-single-table-wrap .evalv2-metric-item { display: inline-flex; gap: 4px; align-items: baseline; }
+#evalv2-single-table-wrap .evalv2-metric-label { color: var(--color-text-muted); font-size: 0.85em; }
+#evalv2-single-table-wrap .evalv2-metric-value { font-weight: 600; }
 
 :root {
 
