@@ -237,6 +237,8 @@
             const rowLabel = bandRows[i] ? bandRows[i].label : '';
             const maxVal = evalv2ParseBandMax(rowLabel);
             if (maxVal != null) applicableMax += maxVal;
+            const rowMeasure = evalv2MeasuredPlan(planId);
+            const rowSource = rowMeasure && rowMeasure.source ? rowMeasure.source : null;
             const measuredRaw = evalInfo && !evalInfo.is_pending
               ? evalv2MeasuredMetric(planId, tabId, col.header)
               : null;
@@ -247,12 +249,12 @@
             if (val == null) {
               td.textContent = '—';
               td.classList.add('evalv2-preview-pending');
-              td.title = (col.title || col.header) + '：換算不能（実測未取得）';
+              td.title = (col.title || col.header) + '：換算不能（未取得）';
             } else {
               td.textContent = String(Math.round(val * 100) / 100);
               td.classList.add('evalv2-preview-value');
               td.title = (col.title || col.header) + (isMeasured
-                ? '：実測（measure_summary）'
+                ? (rowSource === 'public' ? '：公開情報（OpenRouter等・暫定）' : '：実測（measure_summary）')
                 : '：旧4軸からの暫定換算（実測ではありません）');
             }
           });
@@ -287,7 +289,9 @@
                 + ' / 総合%: ' + (pct != null ? pct.toFixed(1) : '—')
                 + ' / v2ランク: ' + rank
                 + ' / 旧4軸ランク: ' + oldRank
-                + (measuredPct != null ? '（実測）' : '（旧4軸からの暫定値）');
+                + (measuredPct != null
+                  ? ((planMeasure && planMeasure.source === 'public') ? '（公開情報）' : '（実測）')
+                  : ((planMeasure && planMeasure.source === 'public') ? '（公開情報: 帯指標）' : '（旧4軸からの暫定値）'));
               summaryTd.title = title;
               summaryTd.setAttribute('aria-label', title);
             }

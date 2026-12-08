@@ -1,0 +1,143 @@
+{
+  "version": "measure-summary-v1",
+  "generated_at": "2026-12-08T21:48:31Z",
+  "source": "public",
+  "plans": {
+    "claude-pro": {
+      "bands": {
+        "standard": {
+          "token": 6.0,
+          "efficiency": 0.0
+        }
+      },
+      "source": "public",
+      "fetched_at": "2026-12-08T21:48:31Z",
+      "raw": {
+        "context_length": 1000000.0,
+        "blended_price": 6e-06,
+        "aa_perf": null,
+        "openrouter_id": "anthropic/claude-sonnet-4.5"
+      },
+      "reference_url": "https://openrouter.ai/models/anthropic/claude-sonnet-4.5"
+    },
+    "chatgpt-plus": {
+      "bands": {
+        "standard": {
+          "token": 5.6,
+          "efficiency": 2.88
+        }
+      },
+      "source": "public",
+      "fetched_at": "2026-12-08T21:48:31Z",
+      "raw": {
+        "context_length": 400000.0,
+        "blended_price": 3.4375000000000005e-06,
+        "aa_perf": null,
+        "openrouter_id": "openai/gpt-5"
+      },
+      "reference_url": "https://openrouter.ai/models/openai/gpt-5"
+    },
+    "opencode-go": {
+      "bands": {
+        "top": {
+          "token": 8.0,
+          "efficiency": 6.0
+        }
+      },
+      "source": "public",
+      "fetched_at": "2026-12-08T21:48:31Z",
+      "raw": {
+        "context_length": 163840.0,
+        "blended_price": 4.625e-07,
+        "aa_perf": null,
+        "openrouter_id": "deepseek/deepseek-chat"
+      },
+      "reference_url": "https://openrouter.ai/models/deepseek/deepseek-chat"
+    },
+    "zai-glm-coding": {
+      "bands": {
+        "standard": {
+          "token": 5.31,
+          "efficiency": 5.0
+        }
+      },
+      "source": "public",
+      "fetched_at": "2026-12-08T21:48:31Z",
+      "raw": {
+        "context_length": 204800.0,
+        "blended_price": 1.55e-06,
+        "aa_perf": null,
+        "openrouter_id": "z-ai/glm-5"
+      },
+      "reference_url": "https://openrouter.ai/models/z-ai/glm-5"
+    },
+    "cursor-plus": {
+      "bands": {
+        "standard": {
+          "token": 5.7,
+          "efficiency": 3.37
+        }
+      },
+      "source": "public",
+      "fetched_at": "2026-12-08T21:48:31Z",
+      "raw": {
+        "context_length": 500000.0,
+        "blended_price": 3e-06,
+        "aa_perf": null,
+        "openrouter_id": "x-ai/grok-4.5"
+      },
+      "reference_url": "https://openrouter.ai/models/x-ai/grok-4.5"
+    },
+    "cursor-premium": {
+      "bands": {
+        "standard": {
+          "token": 5.7,
+          "efficiency": 3.37
+        }
+      },
+      "source": "public",
+      "fetched_at": "2026-12-08T21:48:31Z",
+      "raw": {
+        "context_length": 500000.0,
+        "blended_price": 3e-06,
+        "aa_perf": null,
+        "openrouter_id": "x-ai/grok-4.7"
+      },
+      "reference_url": "https://openrouter.ai/models/x-ai/grok-4.7"
+    },
+    "windsurf": {
+      "bands": {
+        "standard": {
+          "token": 6.0,
+          "efficiency": 0.0
+        }
+      },
+      "source": "public",
+      "fetched_at": "2026-12-08T21:48:31Z",
+      "raw": {
+        "context_length": 1000000.0,
+        "blended_price": 6e-06,
+        "aa_perf": null,
+        "openrouter_id": "anthropic/claude-sonnet-4.5"
+      },
+      "reference_url": "https://openrouter.ai/models/anthropic/claude-sonnet-4.5"
+    },
+    "perplexity-pro": {
+      "bands": {
+        "light": {
+          "token": 4.0,
+          "efficiency": 3.0
+        }
+      },
+      "source": "public",
+      "fetched_at": "2026-12-08T21:48:31Z",
+      "raw": {
+        "context_length": 127072.0,
+        "blended_price": 1e-06,
+        "aa_perf": null,
+        "openrouter_id": "perplexity/sonar"
+      },
+      "reference_url": "https://openrouter.ai/models/perplexity/sonar"
+    }
+  }
+}
