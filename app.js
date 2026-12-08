@@ -3200,6 +3200,13 @@
       const table = document.createElement('table');
       table.className = 'model-table evalv2-preview-table';
       table.setAttribute('aria-label', 'pct100-v2 比較表（統合1テーブル）');
+      const colgroup = document.createElement('colgroup');
+      ['evalv2-col-plan', 'evalv2-col-review', 'evalv2-col-sum'].forEach((cls) => {
+        const col = document.createElement('col');
+        col.className = cls;
+        colgroup.appendChild(col);
+      });
+      table.appendChild(colgroup);
       const thead = document.createElement('thead');
       const tr1 = document.createElement('tr'); tr1.id = 'evalv2-single-head-group';
       const tr2 = document.createElement('tr'); tr2.id = 'evalv2-single-head-cols';
