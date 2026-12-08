@@ -3434,10 +3434,9 @@
 
     tbody.textContent = '';
     const plans = sortEvalv2PlansByRank(subscriptionPlans);
-    const recovery = plans.filter((p) => classifyEvalv2PreviewRecoveryGroup(p) === 'recovery');
-    const monthly = recovery.filter((p) => classifyEvalv2MonthlyCap(p) === 'monthly');
-    const noMonthly = recovery.filter((p) => classifyEvalv2MonthlyCap(p) !== 'monthly');
-    const noRecovery = plans.filter((p) => classifyEvalv2PreviewRecoveryGroup(p) !== 'recovery');
+    const monthly = plans.filter((p) => classifyEvalv2MonthlyCap(p) === 'monthly');
+    const noMonthly = plans.filter((p) => classifyEvalv2PreviewRecoveryGroup(p) === 'recovery' && classifyEvalv2MonthlyCap(p) !== 'monthly');
+    const noRecovery = plans.filter((p) => classifyEvalv2PreviewRecoveryGroup(p) !== 'recovery' && classifyEvalv2MonthlyCap(p) !== 'monthly');
     const frag = document.createDocumentFragment();
     const addGroup = (title, items) => {
       const tr = document.createElement('tr');
@@ -3454,8 +3453,8 @@
       frag.appendChild(tr);
       items.forEach((p) => frag.appendChild(buildEvalv2PackedRow(p)));
     };
-    addGroup('枠が回復する（月次の上限あり）', monthly);
     addGroup('枠が回復する（月次の上限なし）', noMonthly);
+    addGroup('枠が回復する（月次の上限あり）', monthly);
     addGroup('回復しない／要確認', noRecovery);
     tbody.appendChild(frag);
 
