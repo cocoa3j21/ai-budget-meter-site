@@ -1215,7 +1215,7 @@
       campaignToggle: document.getElementById('campaign-toggle'),
       filterPanel: document.getElementById('filter-panel'),
       filterSummaryCurrent: document.getElementById('filter-summary-current'),
-      filterTabs: document.querySelectorAll('.filter-tab:not(.sub-filter-tab)'),
+      filterTabs: document.querySelectorAll('.filter-tab:not(.sub-filter-tab):not(.evalv2-preview-band-tab)'),
       rankingTableBody: document.getElementById('ranking-table-body'),
       modeNavBtns: document.querySelectorAll('.mode-nav-btn'),
       sectionApi: document.getElementById('section-api'),
