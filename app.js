@@ -90,6 +90,45 @@
     }
   ];
 
+  // --- pct100-v2 スコア算出・帯タブ反映 ---
+  function calcPct100Score(rawScore) {
+    if (rawScore >= 90) return 'S';
+    if (rawScore >= 80) return 'A';
+    if (rawScore >= 70) return 'B';
+    if (rawScore >= 60) return 'C';
+    if (rawScore >= 50) return 'D';
+    if (rawScore >= 40) return 'E';
+    return 'F';
+  }
+
+  function applyPct100V2Preview() {
+    // 仮スコア値（後で summary.json 実測値に差し替え可能）
+    const mockScore = 72; // 72% → Cランク
+    const rank = calcPct100Score(mockScore);
+
+    // 共通評価（回復あり・要確認）の「総合%」セルを更新
+    document.querySelectorAll('#evalv2-preview-table-body-recovery-common td:last-child, #evalv2-preview-table-body-no-recovery-common td:last-child').forEach(td => {
+      td.textContent = mockScore + '%';
+    });
+
+    // 各帯タブ（TOP/STANDARD/LIGHT）の「総合%」セルを更新
+    ['top', 'standard', 'light'].forEach(band => {
+      document.querySelectorAll('#evalv2-preview-table-body-recovery-' + band + ' td:last-child, #evalv2-preview-table-body-no-recovery-' + band + ' td:last-child').forEach(td => {
+        td.textContent = mockScore + '%';
+      });
+    });
+
+    // ランクバッジ（存在する場合）を更新
+    document.querySelectorAll('.evalv2-rank-badge, [data-evalv2-rank]').forEach(el => {
+      el.textContent = rank;
+      el.className = el.className.replace(/rank-[a-z]/, '') + ' rank-' + rank.toLowerCase();
+    });
+
+    // 評価スケール表示
+    window.evaluation_scale = 'pct100-v2';
+  }
+  // --- pct100-v2 スコア算出・帯タブ反映 ---
+
   // 価格値の厳格なパースとバリデーション（要件1：型と空欄を厳格検証・Number()の罠排除）
   function parseStrictPrice(raw, allowZero = false) {
     // boolean, null, undefined は即時拒否
@@ -2958,7 +2997,7 @@
     const section = document.getElementById('evalv2-preview-section');
     if (!section) return;
 
-    applyLegacySubTablePreviewShell();
+    // 下部固定バナーは UI ポリシーにより非表示化（ensureEvalv2PreviewBanner の呼び出しを削除）。
     if (!evalv2LayoutEnabled) {
       section.hidden = true;
       return;
@@ -3021,6 +3060,9 @@
       buildEvalv2PreviewTableHeader(slot.headerRow, slot.tabId);
       appendEvalv2PreviewPlanRows(slot.tbody, groupPlans, slot.tabId);
     });
+
+    // pct100-v2 仮スコアを帯タブUIに反映（実測値は summary.json から差し替え予定）
+    applyPct100V2Preview();
   }
 
   function switchMode(mode) {
@@ -3133,7 +3175,8 @@
   function init() {
     initDom();
     applyLegacySubTablePreviewShell();
-    ensureEvalv2PreviewBanner();  // pct100-v2 帯タブUI時の S〜F 凡例
+    // 下部固定バナー（ensureEvalv2PreviewBanner）は UI ポリシーにより非表示化。
+    // 凡例は #evalv2-preview-legend に一本化し、画面下への常時張り付きを廃止。
     initTheme();
     loadSettingsAndCache();
     loadTierData();
