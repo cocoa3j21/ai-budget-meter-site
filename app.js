@@ -115,6 +115,62 @@
     return Math.max(0, Math.min(1, s.score / s.max));
   }
 
+  /** 実測サマリ（measure_summary.json / summary.json）が存在すれば帯指標より優先する */
+  let evalv2MeasureSummary = null;
+
+  const EVALV2_MEASURE_METRIC_KEYS = {
+    '持ち': ['mochi', 'holding', 'holdings'],
+    'トークン': ['token', 'tokens', 'token_allowance'],
+    '回復周期': ['recovery_cycle', 'recovery', 'reset_cycle', 'cycle'],
+    '効率': ['efficiency', 'efficiency_score'],
+    'モデル性能': ['model_perf', 'model_performance', 'model'],
+    '安定性': ['stability'],
+    '契約': ['contract', 'contract_terms'],
+    '特典': ['perk', 'perks', 'benefit'],
+    'セール': ['sale', 'deal', 'discount'],
+    '柔軟性': ['flexibility', 'flexible']
+  };
+
+  function evalv2PickNumber(obj, keys) {
+    if (!obj || typeof obj !== 'object') return null;
+    for (let i = 0; i < keys.length; i++) {
+      const v = obj[keys[i]];
+      if (typeof v === 'number' && isFinite(v)) return v;
+    }
+    return null;
+  }
+
+  function evalv2MeasuredPlan(planId) {
+    if (!evalv2MeasureSummary || !evalv2MeasureSummary.plans) return null;
+    return evalv2MeasureSummary.plans[planId] || null;
+  }
+
+  function evalv2MeasuredMetric(planId, tabId, shortLabel) {
+    const planMeasure = evalv2MeasuredPlan(planId);
+    if (!planMeasure || !planMeasure.bands || typeof planMeasure.bands !== 'object') return null;
+    const band = planMeasure.bands[tabId];
+    if (!band) return null;
+    const keys = EVALV2_MEASURE_METRIC_KEYS[shortLabel];
+    return keys ? evalv2PickNumber(band, keys) : null;
+  }
+
+  /** 実測サマリを任意ロード（未配置・取得失敗時は旧4軸按分のまま） */
+  async function loadEvalv2MeasureSummary() {
+    const candidates = ['measure_summary.json', 'summary.json'];
+    for (let i = 0; i < candidates.length; i++) {
+      try {
+        const res = await fetch(candidates[i], { cache: 'no-store' });
+        if (!res.ok) continue;
+        const data = await res.json();
+        if (data && data.plans && typeof data.plans === 'object' && !Array.isArray(data.plans)) {
+          evalv2MeasureSummary = data;
+          renderSubscriptions();
+          return;
+        }
+      } catch (_) { /* フォールバック */ }
+    }
+  }
+
   /**
    * 旧4軸（payment/quota/fit/continuity）から pct100-v2 帯指標へ暫定換算する。
    * 実測（持ち・トークンの実利用量）ではなく、既存4軸スコアの比率を配点上限へ按分した値。
@@ -181,16 +237,23 @@
             const rowLabel = bandRows[i] ? bandRows[i].label : '';
             const maxVal = evalv2ParseBandMax(rowLabel);
             if (maxVal != null) applicableMax += maxVal;
-            const val = evalv2MetricValue(evalInfo, plan, col.header, maxVal);
+            const measuredRaw = evalInfo && !evalInfo.is_pending
+              ? evalv2MeasuredMetric(planId, tabId, col.header)
+              : null;
+            const isMeasured = measuredRaw != null;
+            let val = isMeasured ? measuredRaw : evalv2MetricValue(evalInfo, plan, col.header, maxVal);
+            if (val != null && maxVal != null) val = Math.max(0, Math.min(maxVal, val));
             td.classList.remove('evalv2-preview-unknown');
             if (val == null) {
               td.textContent = '—';
               td.classList.add('evalv2-preview-pending');
-              td.title = (col.title || col.header) + '：旧4軸から換算不能（実測未取得）';
+              td.title = (col.title || col.header) + '：換算不能（実測未取得）';
             } else {
-              td.textContent = String(val);
+              td.textContent = String(Math.round(val * 100) / 100);
               td.classList.add('evalv2-preview-value');
-              td.title = (col.title || col.header) + '：旧4軸からの暫定換算（実測ではありません）';
+              td.title = (col.title || col.header) + (isMeasured
+                ? '：実測（measure_summary）'
+                : '：旧4軸からの暫定換算（実測ではありません）');
             }
           });
           const summaryTd = cells[columns.length];
@@ -201,17 +264,30 @@
               summaryTd.classList.add('evalv2-preview-pending');
               summaryTd.title = EVALV2_PREVIEW_SUMMARY_LABELS.map((l) => l + ': 保留').join(' / ');
             } else {
-              const pct = typeof evalInfo.total_score === 'number' ? evalInfo.total_score : null;
-              const rank = pct != null ? calcPct100Score(pct) : '—';
-              const excl = (evalInfo.scores && evalInfo.scores.fit && Array.isArray(evalInfo.scores.fit.exclusions))
-                ? evalInfo.scores.fit.exclusions.length : 0;
+              const planMeasure = evalv2MeasuredPlan(planId);
+              const measuredPct = (planMeasure && typeof planMeasure.total_percent === 'number' && isFinite(planMeasure.total_percent))
+                ? planMeasure.total_percent : null;
+              const pct = measuredPct != null
+                ? measuredPct
+                : (typeof evalInfo.total_score === 'number' ? evalInfo.total_score : null);
+              const rank = (planMeasure && typeof planMeasure.rank === 'string' && planMeasure.rank)
+                ? planMeasure.rank
+                : (pct != null ? calcPct100Score(pct) : '—');
+              const oldRank = typeof evalInfo.rank === 'string' ? evalInfo.rank : '—';
+              const excl = (planMeasure && typeof planMeasure.excluded === 'number')
+                ? planMeasure.excluded
+                : ((evalInfo.scores && evalInfo.scores.fit && Array.isArray(evalInfo.scores.fit.exclusions))
+                  ? evalInfo.scores.fit.exclusions.length : 0);
+              const appliedMax = (planMeasure && typeof planMeasure.applied_max === 'number')
+                ? planMeasure.applied_max : applicableMax;
               summaryTd.textContent = pct != null ? pct.toFixed(1) + '% (' + rank + ')' : '—';
               summaryTd.classList.add('evalv2-preview-value');
-              const title = '適用最大: ' + applicableMax
+              const title = '適用最大: ' + appliedMax
                 + ' / 除外数: ' + excl
                 + ' / 総合%: ' + (pct != null ? pct.toFixed(1) : '—')
-                + ' / ランク: ' + rank
-                + '（旧4軸からの暫定値）';
+                + ' / v2ランク: ' + rank
+                + ' / 旧4軸ランク: ' + oldRank
+                + (measuredPct != null ? '（実測）' : '（旧4軸からの暫定値）');
               summaryTd.title = title;
               summaryTd.setAttribute('aria-label', title);
             }
@@ -3275,6 +3351,7 @@
     initTheme();
     loadSettingsAndCache();
     loadTierData();
+    void loadEvalv2MeasureSummary();
     loadCampaignsData();
     initEventListeners();
     render();
