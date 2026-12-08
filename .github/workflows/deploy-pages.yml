@@ -33,11 +33,11 @@ jobs:
       - name: Assemble deployment artifacts
         run: |
           mkdir -p _site
-          cp index.html app.js style.css subscriptions_tier.json campaigns.json models_live.json deals_live.json _site/
+          cp index.html app.js style.css subscriptions_tier.json campaigns.json models_live.json deals_live.json favicon.svg _site/
 
       - name: Verify artifact integrity and syntax
         run: |
-          echo "=== 1. 必須7ファイルの存在と非空検証 ==="
+          echo "=== 1. 必須8ファイルの存在と非空検証 ==="
           REQUIRED_FILES=(
             "index.html"
             "app.js"
@@ -46,6 +46,7 @@ jobs:
             "campaigns.json"
             "models_live.json"
             "deals_live.json"
+            "favicon.svg"
           )
           for f in "${REQUIRED_FILES[@]}"; do
             if [ ! -s "_site/$f" ]; then
@@ -65,8 +66,8 @@ jobs:
 
           echo "=== 4. 許可リスト照合（不要ファイルの混入防止） ==="
           FILE_COUNT=$(find _site -maxdepth 1 -type f | wc -l)
-          if [ "$FILE_COUNT" -ne 7 ]; then
-            echo "ERROR: Expected exactly 7 files in _site, found $FILE_COUNT" >&2
+          if [ "$FILE_COUNT" -ne 8 ]; then
+            echo "ERROR: Expected exactly 8 files in _site, found $FILE_COUNT" >&2
             find _site -maxdepth 1 -type f
             exit 1
           fi
@@ -105,6 +106,7 @@ jobs:
             "http://127.0.0.1:8080/ai-budget-meter-site/campaigns.json"
             "http://127.0.0.1:8080/ai-budget-meter-site/models_live.json"
             "http://127.0.0.1:8080/ai-budget-meter-site/deals_live.json"
+            "http://127.0.0.1:8080/ai-budget-meter-site/favicon.svg"
           )
           for ep in "${ENDPOINTS[@]}"; do
             STATUS=$(curl -s -o /dev/null -w "%{http_code}" "$ep")
