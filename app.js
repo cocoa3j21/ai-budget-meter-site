@@ -3133,9 +3133,10 @@
       btn.setAttribute('aria-selected', active ? 'true' : 'false');
     });
     document.querySelectorAll('[data-evalv2-band-pane]').forEach((pane) => {
-      const show = pane.getAttribute('data-evalv2-band-pane') === targetId;
-      pane.hidden = !show;
+      pane.hidden = true;
     });
+    evalv2ActiveTab = targetId;
+    renderEvalv2SingleTable(targetId);
   }
 
   function bindEvalv2PreviewBandTabs() {
@@ -3168,6 +3169,298 @@
   /**
    * pct100-v2 帯別比較表（本番既定）: 未計測セルはすべて ?（total_percent は計算しない）
    */
+  // --- pct100-v2 統合1テーブル（帯タブ=列切替、共通は常時、グループ行で統合） ---
+  let evalv2ActiveTab = 'top';
+
+  function evalv2SingleColumnDefs(tabId) {
+    const bandLabel = tabId === 'common'
+      ? EVALV2_PREVIEW_COMMON_BAND_LABEL
+      : ((evalv2PreviewTabBandConfig(tabId) || {}).bandLabel);
+    const bandRows = (evalv2PreviewBandByLabel(bandLabel) || {}).rows || [];
+    const commonRows = (evalv2PreviewBandByLabel(EVALV2_PREVIEW_COMMON_BAND_LABEL) || {}).rows || [];
+    const bandCols = evalv2PreviewColumnsForTab(tabId).map((c, i) => ({
+      header: c.header, title: c.title, group: 'band', tabId,
+      max: evalv2ParseBandMax((bandRows[i] || {}).label)
+    }));
+    const commonCols = evalv2PreviewColumnsForTab('common').map((c, i) => ({
+      header: c.header, title: c.title, group: 'common', tabId: 'common',
+      max: evalv2ParseBandMax((commonRows[i] || {}).label)
+    }));
+    return { bandLabel, bandCols, commonCols };
+  }
+
+  function ensureEvalv2SingleContainer() {
+    const section = document.getElementById('evalv2-preview-section');
+    if (!section) return null;
+    let wrap = document.getElementById('evalv2-single-table-wrap');
+    if (!wrap) {
+      wrap = document.createElement('div');
+      wrap.id = 'evalv2-single-table-wrap';
+      wrap.className = 'model-table-container evalv2-preview-table-wrap';
+      const table = document.createElement('table');
+      table.className = 'model-table evalv2-preview-table';
+      table.setAttribute('aria-label', 'pct100-v2 比較表（統合1テーブル）');
+      const thead = document.createElement('thead');
+      const tr1 = document.createElement('tr'); tr1.id = 'evalv2-single-head-group';
+      const tr2 = document.createElement('tr'); tr2.id = 'evalv2-single-head-cols';
+      thead.appendChild(tr1); thead.appendChild(tr2);
+      const tbody = document.createElement('tbody'); tbody.id = 'evalv2-single-tbody';
+      table.appendChild(thead); table.appendChild(tbody);
+      wrap.appendChild(table);
+      const anchor = document.getElementById('evalv2-preview-band-tablist');
+      if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(wrap, anchor.nextSibling);
+      else section.appendChild(wrap);
+    }
+    return wrap;
+  }
+
+  function buildEvalv2SingleRow(plan, cols) {
+    const tr = document.createElement('tr');
+    tr.dataset.planId = plan.id;
+    const th = document.createElement('th');
+    th.scope = 'row';
+    th.className = 'evalv2-preview-sticky-col';
+    th.textContent = plan.name || plan.id || '—';
+    tr.appendChild(th);
+    cols.forEach((col) => {
+      const td = document.createElement('td');
+      td.className = 'evalv2-preview-unknown evalv2-preview-metric-col';
+      td.textContent = '?';
+      td.title = col.title || col.header;
+      tr.appendChild(td);
+    });
+    const tdSum = document.createElement('td');
+    tdSum.className = 'evalv2-summary-col evalv2-preview-unknown';
+    tdSum.textContent = '?';
+    tr.appendChild(tdSum);
+    return tr;
+  }
+
+  function createEvalv2PackCell(group) {
+    const td = document.createElement('td');
+    td.className = 'evalv2-preview-metric-col evalv2-pack-cell';
+    td.dataset.group = group;
+    const pack = document.createElement('div');
+    pack.className = 'evalv2-metric-pack';
+    td.appendChild(pack);
+    return { td, pack };
+  }
+
+  function buildEvalv2PackedRow(plan) {
+    const tr = document.createElement('tr');
+    tr.dataset.planId = plan.id;
+    const th = document.createElement('th');
+    th.scope = 'row';
+    th.className = 'evalv2-preview-sticky-col';
+    th.textContent = plan.name || plan.id || '—';
+    tr.appendChild(th);
+    tr.appendChild(createEvalv2PackCell('band').td);
+    tr.appendChild(createEvalv2PackCell('common').td);
+    const sum = document.createElement('td');
+    sum.className = 'evalv2-summary-col evalv2-preview-unknown';
+    sum.textContent = '?';
+    tr.appendChild(sum);
+    return tr;
+  }
+
+  function fillEvalv2Pack(pack, cols, planId, plan, evalInfo, rowSource) {
+    pack.textContent = '';
+    cols.forEach((col) => {
+      const measuredRaw = evalInfo && !evalInfo.is_pending
+        ? evalv2MeasuredMetric(planId, col.tabId, col.header)
+        : null;
+      const isMeasured = measuredRaw != null;
+      let val = isMeasured ? measuredRaw : evalv2MetricValue(evalInfo, plan, col.header, col.max);
+      if (val != null && col.max != null) val = Math.max(0, Math.min(col.max, val));
+      const item = document.createElement('span');
+      item.className = 'evalv2-metric-item';
+      const lab = document.createElement('span');
+      lab.className = 'evalv2-metric-label';
+      lab.textContent = col.header;
+      const v = document.createElement('span');
+      v.className = 'evalv2-metric-value';
+      v.textContent = val == null ? '—' : String(Math.round(val * 100) / 100);
+      item.appendChild(lab);
+      item.appendChild(v);
+      item.title = (col.title || col.header) + (val == null
+        ? '：未取得'
+        : (isMeasured
+          ? (rowSource === 'public' ? '：公開情報（OpenRouter等・暫定）' : '：実測（measure_summary）')
+          : '：旧4軸からの暫定換算'));
+      pack.appendChild(item);
+    });
+  }
+
+  function applyEvalv2PackedTable(tabId) {
+    const tbody = document.getElementById('evalv2-single-tbody');
+    if (!tbody) return;
+    const def = evalv2SingleColumnDefs(tabId);
+    const applicableMax = def.bandCols.concat(def.commonCols)
+      .reduce((s, c) => s + (c.max != null ? c.max : 0), 0);
+    Array.from(tbody.children).forEach((tr) => {
+      const planId = tr.dataset ? tr.dataset.planId : null;
+      if (!planId) return;
+      const plan = subscriptionPlans.find((p) => p.id === planId) || null;
+      const evalInfo = plan ? findTierEvalInfoForPlan(plan) : null;
+      const planMeasure = evalv2MeasuredPlan(planId);
+      const rowSource = planMeasure && planMeasure.source ? planMeasure.source : null;
+      const cells = Array.from(tr.children).slice(1);
+      const bandPack = cells[0] ? cells[0].querySelector('.evalv2-metric-pack') : null;
+      const commonPack = cells[1] ? cells[1].querySelector('.evalv2-metric-pack') : null;
+      if (bandPack) fillEvalv2Pack(bandPack, def.bandCols, planId, plan, evalInfo, rowSource);
+      if (commonPack) fillEvalv2Pack(commonPack, def.commonCols, planId, plan, evalInfo, rowSource);
+      const summaryTd = cells[2];
+      if (!summaryTd) return;
+      summaryTd.classList.remove('evalv2-preview-unknown');
+      if (!evalInfo || evalInfo.is_pending) {
+        summaryTd.textContent = '—';
+        summaryTd.classList.add('evalv2-preview-pending');
+        return;
+      }
+      const measuredPct = (planMeasure && typeof planMeasure.total_percent === 'number' && isFinite(planMeasure.total_percent))
+        ? planMeasure.total_percent : null;
+      const pct = measuredPct != null ? measuredPct : (typeof evalInfo.total_score === 'number' ? evalInfo.total_score : null);
+      const rank = (planMeasure && typeof planMeasure.rank === 'string' && planMeasure.rank)
+        ? planMeasure.rank : (pct != null ? calcPct100Score(pct) : '—');
+      const oldRank = typeof evalInfo.rank === 'string' ? evalInfo.rank : '—';
+      summaryTd.textContent = pct != null ? pct.toFixed(1) + '% (' + rank + ')' : '—';
+      summaryTd.classList.add('evalv2-preview-value');
+      const title = '適用最大: ' + applicableMax
+        + ' / 総合%: ' + (pct != null ? pct.toFixed(1) : '—')
+        + ' / v2ランク: ' + rank
+        + ' / 旧4軸ランク: ' + oldRank;
+      summaryTd.title = title;
+      summaryTd.setAttribute('aria-label', title);
+    });
+    window.evaluation_scale = 'pct100-v2';
+  }
+
+  function renderEvalv2SingleTable(tabId) {
+    const section = document.getElementById('evalv2-preview-section');
+    if (!section) return;
+    section.querySelectorAll('.evalv2-preview-band-pane, .evalv2-preview-common-section').forEach((el) => {
+      el.style.display = 'none';
+    });
+    const wrap = ensureEvalv2SingleContainer();
+    if (!wrap) return;
+    const def = evalv2SingleColumnDefs(tabId);
+    const g = document.getElementById('evalv2-single-head-group');
+    const c = document.getElementById('evalv2-single-head-cols');
+    const tbody = document.getElementById('evalv2-single-tbody');
+    if (!g || !c || !tbody) return;
+
+    g.textContent = '';
+    const thPlan = document.createElement('th');
+    thPlan.scope = 'col'; thPlan.className = 'evalv2-preview-sticky-col';
+    thPlan.textContent = 'プラン'; g.appendChild(thPlan);
+    const thBand = document.createElement('th');
+    thBand.scope = 'col'; thBand.className = 'evalv2-group-head';
+    thBand.textContent = '帯スコア（' + def.bandLabel + '）'; g.appendChild(thBand);
+    const thCommon = document.createElement('th');
+    thCommon.scope = 'col'; thCommon.className = 'evalv2-group-head';
+    thCommon.textContent = '共通スコア'; g.appendChild(thCommon);
+    const thSum = document.createElement('th');
+    thSum.scope = 'col'; thSum.className = 'evalv2-summary-col';
+    thSum.textContent = '集計'; g.appendChild(thSum);
+
+    c.textContent = '';
+    c.style.display = 'none';
+
+    tbody.textContent = '';
+    const plans = subscriptionPlans.slice().sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ja'));
+    const recovery = plans.filter((p) => classifyEvalv2PreviewRecoveryGroup(p) === 'recovery');
+    const noRecovery = plans.filter((p) => classifyEvalv2PreviewRecoveryGroup(p) !== 'recovery');
+    const frag = document.createDocumentFragment();
+    const addGroup = (title, items) => {
+      const tr = document.createElement('tr');
+      tr.className = 'evalv2-group-row';
+      const td = document.createElement('td');
+      td.colSpan = 4;
+      td.className = 'evalv2-group-cell';
+      td.textContent = title + '（' + items.length + '件）';
+      tr.appendChild(td);
+      frag.appendChild(tr);
+      items.forEach((p) => frag.appendChild(buildEvalv2PackedRow(p)));
+    };
+    addGroup('枠・トークンが時間経過で回復するプラン', recovery);
+    addGroup('回復なし／未確認・要確認プラン', noRecovery);
+    tbody.appendChild(frag);
+
+    applyEvalv2PackedTable(tabId);
+  }
+
+  function applyEvalv2SingleTable(tabId, cols) {
+    const tbody = document.getElementById('evalv2-single-tbody');
+    if (!tbody) return;
+    Array.from(tbody.children).forEach((tr) => {
+      const planId = tr.dataset ? tr.dataset.planId : null;
+      if (!planId) return;
+      const plan = subscriptionPlans.find((p) => p.id === planId) || null;
+      const evalInfo = plan ? findTierEvalInfoForPlan(plan) : null;
+      const planMeasure = evalv2MeasuredPlan(planId);
+      const rowSource = planMeasure && planMeasure.source ? planMeasure.source : null;
+      const cells = Array.from(tr.children).slice(1);
+      let applicableMax = 0;
+      cols.forEach((col, i) => {
+        const td = cells[i];
+        if (!td) return;
+        if (col.max != null) applicableMax += col.max;
+        const measuredRaw = evalInfo && !evalInfo.is_pending
+          ? evalv2MeasuredMetric(planId, col.tabId, col.header)
+          : null;
+        const isMeasured = measuredRaw != null;
+        let val = isMeasured ? measuredRaw : evalv2MetricValue(evalInfo, plan, col.header, col.max);
+        if (val != null && col.max != null) val = Math.max(0, Math.min(col.max, val));
+        td.classList.remove('evalv2-preview-unknown');
+        if (val == null) {
+          td.textContent = '—';
+          td.classList.add('evalv2-preview-pending');
+          td.title = (col.title || col.header) + '：未取得';
+        } else {
+          td.textContent = String(Math.round(val * 100) / 100);
+          td.classList.add('evalv2-preview-value');
+          td.title = (col.title || col.header) + (isMeasured
+            ? (rowSource === 'public' ? '：公開情報（OpenRouter等・暫定）' : '：実測（measure_summary）')
+            : '：旧4軸からの暫定換算');
+        }
+      });
+      const summaryTd = cells[cols.length];
+      if (!summaryTd) return;
+      summaryTd.classList.remove('evalv2-preview-unknown');
+      if (!evalInfo || evalInfo.is_pending) {
+        summaryTd.textContent = '—';
+        summaryTd.classList.add('evalv2-preview-pending');
+        summaryTd.title = EVALV2_PREVIEW_SUMMARY_LABELS.map((l) => l + ': 保留').join(' / ');
+        return;
+      }
+      const measuredPct = (planMeasure && typeof planMeasure.total_percent === 'number' && isFinite(planMeasure.total_percent))
+        ? planMeasure.total_percent : null;
+      const pct = measuredPct != null ? measuredPct : (typeof evalInfo.total_score === 'number' ? evalInfo.total_score : null);
+      const rank = (planMeasure && typeof planMeasure.rank === 'string' && planMeasure.rank)
+        ? planMeasure.rank : (pct != null ? calcPct100Score(pct) : '—');
+      const oldRank = typeof evalInfo.rank === 'string' ? evalInfo.rank : '—';
+      const excl = (planMeasure && typeof planMeasure.excluded === 'number')
+        ? planMeasure.excluded
+        : ((evalInfo.scores && evalInfo.scores.fit && Array.isArray(evalInfo.scores.fit.exclusions))
+          ? evalInfo.scores.fit.exclusions.length : 0);
+      const appliedMax = (planMeasure && typeof planMeasure.applied_max === 'number')
+        ? planMeasure.applied_max : applicableMax;
+      summaryTd.textContent = pct != null ? pct.toFixed(1) + '% (' + rank + ')' : '—';
+      summaryTd.classList.add('evalv2-preview-value');
+      const title = '適用最大: ' + appliedMax
+        + ' / 除外数: ' + excl
+        + ' / 総合%: ' + (pct != null ? pct.toFixed(1) : '—')
+        + ' / v2ランク: ' + rank
+        + ' / 旧4軸ランク: ' + oldRank
+        + (measuredPct != null
+          ? ((planMeasure && planMeasure.source === 'public') ? '（公開情報）' : '（実測）')
+          : ((planMeasure && planMeasure.source === 'public') ? '（公開情報: 帯指標）' : '（旧4軸からの暫定値）'));
+      summaryTd.title = title;
+      summaryTd.setAttribute('aria-label', title);
+    });
+    window.evaluation_scale = 'pct100-v2';
+  }
+
   function renderEvalv2Preview() {
     const section = document.getElementById('evalv2-preview-section');
     if (!section) return;
@@ -3238,6 +3531,7 @@
 
     // pct100-v2 帯指標を旧4軸から暫定換算して反映（実測は summary.json 取得後に差し替え）
     applyPct100V2Preview();
+    renderEvalv2SingleTable(evalv2ActiveTab);
   }
 
   function switchMode(mode) {
