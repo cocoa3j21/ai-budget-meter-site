@@ -18,12 +18,13 @@
 #evalv2-single-table-wrap .evalv2-preview-sticky-col { position: sticky; left: 0; background: var(--color-surface); z-index: 1; }
 #evalv2-single-table-wrap .evalv2-review-cell { white-space: normal; }
 #evalv2-single-table-wrap table { width: 100%; table-layout: fixed; }
-#evalv2-single-table-wrap col.evalv2-col-plan { width: 20%; }
+#evalv2-single-table-wrap col.evalv2-col-plan { width: 24%; }
 #evalv2-single-table-wrap col.evalv2-col-sum { width: 12%; }
 #evalv2-single-table-wrap .evalv2-preview-sticky-col { white-space: normal; }
+#evalv2-single-table-wrap .evalv2-group-cell { white-space: normal; font-size: 0.9em; }
 #evalv2-single-table-wrap .evalv2-review-line { display: grid; grid-template-columns: repeat(5, minmax(44px, 1fr)); gap: 2px 8px; }
 @media (max-width: 640px) {
-  #evalv2-single-table-wrap col.evalv2-col-plan { width: 30%; }
+  #evalv2-single-table-wrap col.evalv2-col-plan { width: 34%; }
   #evalv2-single-table-wrap col.evalv2-col-sum { width: 16%; }
 }
 #evalv2-single-table-wrap .evalv2-review-line + .evalv2-review-line { border-top: 1px dashed var(--color-border); margin-top: 3px; padding-top: 3px; }

@@ -3410,7 +3410,7 @@
     thPlan.textContent = 'プラン / 料金'; g.appendChild(thPlan);
     const thReview = document.createElement('th');
     thReview.scope = 'col'; thReview.className = 'evalv2-group-head';
-    thReview.textContent = '内容の審査（帯: ' + def.bandLabel + ' ／ 共通）'; g.appendChild(thReview);
+    thReview.textContent = '評価の内訳'; g.appendChild(thReview);
     const thSum = document.createElement('th');
     thSum.scope = 'col'; thSum.className = 'evalv2-summary-col';
     thSum.textContent = '集計'; g.appendChild(thSum);
@@ -3427,10 +3427,14 @@
       const tr = document.createElement('tr');
       tr.className = 'evalv2-group-row';
       const td = document.createElement('td');
-      td.colSpan = 3;
+      td.colSpan = 1;
       td.className = 'evalv2-group-cell';
       td.textContent = title + '（' + items.length + '件）';
       tr.appendChild(td);
+      const spacer = document.createElement('td');
+      spacer.colSpan = 2;
+      spacer.className = 'evalv2-group-spacer';
+      tr.appendChild(spacer);
       frag.appendChild(tr);
       items.forEach((p) => frag.appendChild(buildEvalv2PackedRow(p)));
     };
