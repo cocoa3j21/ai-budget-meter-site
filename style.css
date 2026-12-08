@@ -10,6 +10,13 @@
 
 
 
+/* pct100-v2 統合1テーブル（帯タブ=列切替・共通常時・グループ行） */
+#evalv2-single-table-wrap th,
+#evalv2-single-table-wrap td { padding: 6px 8px; font-size: 0.9em; white-space: nowrap; }
+#evalv2-single-table-wrap .evalv2-group-head { background: var(--color-surface-sub); font-weight: 700; }
+#evalv2-single-table-wrap tr.evalv2-group-row .evalv2-group-cell { background: var(--color-surface-sub); font-weight: 700; }
+#evalv2-single-table-wrap .evalv2-preview-sticky-col { position: sticky; left: 0; background: var(--color-surface); z-index: 1; }
+
 :root {
 
   --color-bg: #f8fafc;

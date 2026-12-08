@@ -1,6 +1,6 @@
 {
   "version": "measure-summary-v1",
-  "generated_at": "2026-12-08T21:48:31Z",
+  "generated_at": "2026-12-08T21:50:13Z",
   "source": "public",
   "plans": {
     "claude-pro": {
@@ -11,7 +11,7 @@
         }
       },
       "source": "public",
-      "fetched_at": "2026-12-08T21:48:31Z",
+      "fetched_at": "2026-12-08T21:50:13Z",
       "raw": {
         "context_length": 1000000.0,
         "blended_price": 6e-06,
@@ -28,7 +28,7 @@
         }
       },
       "source": "public",
-      "fetched_at": "2026-12-08T21:48:31Z",
+      "fetched_at": "2026-12-08T21:50:13Z",
       "raw": {
         "context_length": 400000.0,
         "blended_price": 3.4375000000000005e-06,
@@ -45,7 +45,7 @@
         }
       },
       "source": "public",
-      "fetched_at": "2026-12-08T21:48:31Z",
+      "fetched_at": "2026-12-08T21:50:13Z",
       "raw": {
         "context_length": 163840.0,
         "blended_price": 4.625e-07,
@@ -62,7 +62,7 @@
         }
       },
       "source": "public",
-      "fetched_at": "2026-12-08T21:48:31Z",
+      "fetched_at": "2026-12-08T21:50:13Z",
       "raw": {
         "context_length": 204800.0,
         "blended_price": 1.55e-06,
@@ -79,7 +79,7 @@
         }
       },
       "source": "public",
-      "fetched_at": "2026-12-08T21:48:31Z",
+      "fetched_at": "2026-12-08T21:50:13Z",
       "raw": {
         "context_length": 500000.0,
         "blended_price": 3e-06,
@@ -96,7 +96,7 @@
         }
       },
       "source": "public",
-      "fetched_at": "2026-12-08T21:48:31Z",
+      "fetched_at": "2026-12-08T21:50:13Z",
       "raw": {
         "context_length": 500000.0,
         "blended_price": 3e-06,
@@ -113,7 +113,7 @@
         }
       },
       "source": "public",
-      "fetched_at": "2026-12-08T21:48:31Z",
+      "fetched_at": "2026-12-08T21:50:13Z",
       "raw": {
         "context_length": 1000000.0,
         "blended_price": 6e-06,
@@ -130,7 +130,7 @@
         }
       },
       "source": "public",
-      "fetched_at": "2026-12-08T21:48:31Z",
+      "fetched_at": "2026-12-08T21:50:13Z",
       "raw": {
         "context_length": 127072.0,
         "blended_price": 1e-06,
