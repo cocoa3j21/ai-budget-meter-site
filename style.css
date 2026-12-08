@@ -22,14 +22,14 @@
 #evalv2-single-table-wrap col.evalv2-col-sum { width: 12%; }
 #evalv2-single-table-wrap .evalv2-preview-sticky-col { white-space: normal; }
 #evalv2-single-table-wrap .evalv2-group-cell { white-space: normal; font-size: 0.9em; }
-#evalv2-single-table-wrap .evalv2-review-line { display: grid; grid-template-columns: repeat(5, minmax(44px, 1fr)); gap: 2px 8px; }
+#evalv2-single-table-wrap .evalv2-review-line { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px 8px; }
 @media (max-width: 640px) {
   #evalv2-single-table-wrap col.evalv2-col-plan { width: 34%; }
   #evalv2-single-table-wrap col.evalv2-col-sum { width: 16%; }
 }
 #evalv2-single-table-wrap .evalv2-review-line + .evalv2-review-line { border-top: 1px dashed var(--color-border); margin-top: 3px; padding-top: 3px; }
 #evalv2-single-table-wrap .evalv2-plan-price { font-size: 0.8em; color: var(--color-text-muted); font-weight: 400; }
-#evalv2-single-table-wrap .evalv2-metric-item { display: inline-flex; gap: 4px; align-items: baseline; }
+#evalv2-single-table-wrap .evalv2-metric-item { display: inline-flex; flex-wrap: wrap; min-width: 0; gap: 2px 4px; align-items: baseline; }
 #evalv2-single-table-wrap .evalv2-metric-label { color: var(--color-text-muted); font-size: 0.85em; }
 #evalv2-single-table-wrap .evalv2-metric-value { font-weight: 600; }
 #evalv2-preview-section.evalv2-single-mode .evalv2-preview-band-pane,
