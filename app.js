@@ -101,30 +101,124 @@
     return 'F';
   }
 
+  /** 帯ラベル "持ち (最大12)" から配点上限を取り出す */
+  function evalv2ParseBandMax(label) {
+    const m = /最大\s*(\d+(?:\.\d+)?)/.exec(typeof label === 'string' ? label : '');
+    return m ? parseFloat(m[1]) : null;
+  }
+
+  /** 旧4軸スコアの達成率(0〜1)。軸または max が無ければ null */
+  function evalv2AxisRatio(evalInfo, axisKey) {
+    if (!evalInfo || !evalInfo.scores) return null;
+    const s = evalInfo.scores[axisKey];
+    if (!s || typeof s.score !== 'number' || typeof s.max !== 'number' || s.max <= 0) return null;
+    return Math.max(0, Math.min(1, s.score / s.max));
+  }
+
+  /**
+   * 旧4軸（payment/quota/fit/continuity）から pct100-v2 帯指標へ暫定換算する。
+   * 実測（持ち・トークンの実利用量）ではなく、既存4軸スコアの比率を配点上限へ按分した値。
+   */
+  function evalv2MetricValue(evalInfo, plan, shortLabel, maxVal) {
+    if (maxVal == null) return null;
+    if (!evalInfo || evalInfo.is_pending) return null;
+    const rQuota = evalv2AxisRatio(evalInfo, 'quota');
+    const rCont = evalv2AxisRatio(evalInfo, 'continuity');
+    const rPay = evalv2AxisRatio(evalInfo, 'payment');
+    const rFit = evalv2AxisRatio(evalInfo, 'fit');
+    let ratio = null;
+    switch (shortLabel) {
+      case '持ち': ratio = rQuota; break;
+      case 'トークン': ratio = rQuota; break;
+      case '回復周期': ratio = rCont; break;
+      case '効率': ratio = rPay; break;
+      case 'モデル性能': ratio = rFit; break;
+      case '安定性': ratio = rCont; break;
+      case '契約': ratio = rPay; break;
+      case '柔軟性': ratio = rFit; break;
+      case 'セール':
+        if (plan && plan.deal && typeof plan.deal.hasDeal === 'boolean') {
+          return plan.deal.hasDeal ? maxVal : 0;
+        }
+        return null;
+      case '特典':
+        if (plan && plan.deal && (plan.deal.specialDeal || plan.deal.badge)) {
+          return maxVal;
+        }
+        return null;
+      default: return null;
+    }
+    if (ratio == null) return null;
+    return Math.round(ratio * maxVal * 100) / 100;
+  }
+
+  /**
+   * 帯タブUIへ旧4軸からの暫定換算値を反映する（描画後に呼ぶ）。
+   * 実測未取得のため「暫定」であることを title に明示する。
+   */
   function applyPct100V2Preview() {
-    // 仮スコア値（後で summary.json 実測値に差し替え可能）
-    const mockScore = 72; // 72% → Cランク
-    const rank = calcPct100Score(mockScore);
-
-    // 共通評価（回復あり・要確認）の「総合%」セルを更新
-    document.querySelectorAll('#evalv2-preview-table-body-recovery-common td:last-child, #evalv2-preview-table-body-no-recovery-common td:last-child').forEach(td => {
-      td.textContent = mockScore + '%';
-    });
-
-    // 各帯タブ（TOP/STANDARD/LIGHT）の「総合%」セルを更新
-    ['top', 'standard', 'light'].forEach(band => {
-      document.querySelectorAll('#evalv2-preview-table-body-recovery-' + band + ' td:last-child, #evalv2-preview-table-body-no-recovery-' + band + ' td:last-child').forEach(td => {
-        td.textContent = mockScore + '%';
+    const tabIds = ['top', 'standard', 'light', 'common'];
+    const groupKeys = ['recovery', 'no-recovery'];
+    tabIds.forEach((tabId) => {
+      const bandLabel = tabId === 'common'
+        ? EVALV2_PREVIEW_COMMON_BAND_LABEL
+        : ((evalv2PreviewTabBandConfig(tabId) || {}).bandLabel);
+      const band = evalv2PreviewBandByLabel(bandLabel);
+      const bandRows = band && Array.isArray(band.rows) ? band.rows : [];
+      const columns = evalv2PreviewColumnsForTab(tabId);
+      groupKeys.forEach((groupKey) => {
+        const tbody = document.getElementById('evalv2-preview-table-body-' + groupKey + '-' + tabId);
+        if (!tbody) return;
+        Array.from(tbody.children).forEach((tr) => {
+          const planId = tr.dataset ? tr.dataset.planId : null;
+          const plan = planId ? (subscriptionPlans.find((p) => p.id === planId) || null) : null;
+          const evalInfo = plan ? findTierEvalInfoForPlan(plan) : null;
+          const cells = Array.from(tr.children).slice(1);
+          let applicableMax = 0;
+          columns.forEach((col, i) => {
+            const td = cells[i];
+            if (!td) return;
+            const rowLabel = bandRows[i] ? bandRows[i].label : '';
+            const maxVal = evalv2ParseBandMax(rowLabel);
+            if (maxVal != null) applicableMax += maxVal;
+            const val = evalv2MetricValue(evalInfo, plan, col.header, maxVal);
+            td.classList.remove('evalv2-preview-unknown');
+            if (val == null) {
+              td.textContent = '—';
+              td.classList.add('evalv2-preview-pending');
+              td.title = (col.title || col.header) + '：旧4軸から換算不能（実測未取得）';
+            } else {
+              td.textContent = String(val);
+              td.classList.add('evalv2-preview-value');
+              td.title = (col.title || col.header) + '：旧4軸からの暫定換算（実測ではありません）';
+            }
+          });
+          const summaryTd = cells[columns.length];
+          if (summaryTd) {
+            summaryTd.classList.remove('evalv2-preview-unknown');
+            if (!evalInfo || evalInfo.is_pending) {
+              summaryTd.textContent = '—';
+              summaryTd.classList.add('evalv2-preview-pending');
+              summaryTd.title = EVALV2_PREVIEW_SUMMARY_LABELS.map((l) => l + ': 保留').join(' / ');
+            } else {
+              const pct = typeof evalInfo.total_score === 'number' ? evalInfo.total_score : null;
+              const rank = pct != null ? calcPct100Score(pct) : '—';
+              const excl = (evalInfo.scores && evalInfo.scores.fit && Array.isArray(evalInfo.scores.fit.exclusions))
+                ? evalInfo.scores.fit.exclusions.length : 0;
+              summaryTd.textContent = pct != null ? pct.toFixed(1) + '% (' + rank + ')' : '—';
+              summaryTd.classList.add('evalv2-preview-value');
+              const title = '適用最大: ' + applicableMax
+                + ' / 除外数: ' + excl
+                + ' / 総合%: ' + (pct != null ? pct.toFixed(1) : '—')
+                + ' / ランク: ' + rank
+                + '（旧4軸からの暫定値）';
+              summaryTd.title = title;
+              summaryTd.setAttribute('aria-label', title);
+            }
+          }
+        });
       });
     });
-
-    // ランクバッジ（存在する場合）を更新
-    document.querySelectorAll('.evalv2-rank-badge, [data-evalv2-rank]').forEach(el => {
-      el.textContent = rank;
-      el.className = el.className.replace(/rank-[a-z]/, '') + ' rank-' + rank.toLowerCase();
-    });
-
-    // 評価スケール表示
     window.evaluation_scale = 'pct100-v2';
   }
   // --- pct100-v2 スコア算出・帯タブ反映 ---
@@ -2921,6 +3015,7 @@
 
     plans.forEach((plan) => {
       const tr = document.createElement('tr');
+      tr.dataset.planId = plan.id;
       const th = document.createElement('th');
       th.scope = 'row';
       th.className = 'evalv2-preview-sticky-col';
@@ -3061,7 +3156,7 @@
       appendEvalv2PreviewPlanRows(slot.tbody, groupPlans, slot.tabId);
     });
 
-    // pct100-v2 仮スコアを帯タブUIに反映（実測値は summary.json から差し替え予定）
+    // pct100-v2 帯指標を旧4軸から暫定換算して反映（実測は summary.json 取得後に差し替え）
     applyPct100V2Preview();
   }
 
