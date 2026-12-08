@@ -3253,9 +3253,26 @@
     th.scope = 'row';
     th.className = 'evalv2-preview-sticky-col';
     th.textContent = plan.name || plan.id || '—';
+    const price = plan.priceLabel || (typeof plan.priceUSD === 'number' ? '$' + plan.priceUSD + ' / 月' : '');
+    if (price) {
+      const ps = document.createElement('span');
+      ps.className = 'evalv2-plan-price';
+      ps.textContent = price;
+      th.appendChild(document.createElement('br'));
+      th.appendChild(ps);
+    }
     tr.appendChild(th);
-    tr.appendChild(createEvalv2PackCell('band').td);
-    tr.appendChild(createEvalv2PackCell('common').td);
+    const review = document.createElement('td');
+    review.className = 'evalv2-preview-metric-col evalv2-review-cell';
+    const lineBand = document.createElement('div');
+    lineBand.className = 'evalv2-review-line';
+    lineBand.dataset.line = 'band';
+    const lineCommon = document.createElement('div');
+    lineCommon.className = 'evalv2-review-line';
+    lineCommon.dataset.line = 'common';
+    review.appendChild(lineBand);
+    review.appendChild(lineCommon);
+    tr.appendChild(review);
     const sum = document.createElement('td');
     sum.className = 'evalv2-summary-col evalv2-preview-unknown';
     sum.textContent = '?';
@@ -3305,11 +3322,12 @@
       const planMeasure = evalv2MeasuredPlan(planId);
       const rowSource = planMeasure && planMeasure.source ? planMeasure.source : null;
       const cells = Array.from(tr.children).slice(1);
-      const bandPack = cells[0] ? cells[0].querySelector('.evalv2-metric-pack') : null;
-      const commonPack = cells[1] ? cells[1].querySelector('.evalv2-metric-pack') : null;
+      const reviewCell = cells[0];
+      const bandPack = reviewCell ? reviewCell.querySelector('[data-line="band"]') : null;
+      const commonPack = reviewCell ? reviewCell.querySelector('[data-line="common"]') : null;
       if (bandPack) fillEvalv2Pack(bandPack, def.bandCols, planId, plan, evalInfo, rowSource);
       if (commonPack) fillEvalv2Pack(commonPack, def.commonCols, planId, plan, evalInfo, rowSource);
-      const summaryTd = cells[2];
+      const summaryTd = cells[1];
       if (!summaryTd) return;
       summaryTd.classList.remove('evalv2-preview-unknown');
       if (!evalInfo || evalInfo.is_pending) {
@@ -3353,13 +3371,10 @@
     g.textContent = '';
     const thPlan = document.createElement('th');
     thPlan.scope = 'col'; thPlan.className = 'evalv2-preview-sticky-col';
-    thPlan.textContent = 'プラン'; g.appendChild(thPlan);
-    const thBand = document.createElement('th');
-    thBand.scope = 'col'; thBand.className = 'evalv2-group-head';
-    thBand.textContent = '帯スコア（' + def.bandLabel + '）'; g.appendChild(thBand);
-    const thCommon = document.createElement('th');
-    thCommon.scope = 'col'; thCommon.className = 'evalv2-group-head';
-    thCommon.textContent = '共通スコア'; g.appendChild(thCommon);
+    thPlan.textContent = 'プラン / 料金'; g.appendChild(thPlan);
+    const thReview = document.createElement('th');
+    thReview.scope = 'col'; thReview.className = 'evalv2-group-head';
+    thReview.textContent = '内容の審査（帯: ' + def.bandLabel + ' ／ 共通）'; g.appendChild(thReview);
     const thSum = document.createElement('th');
     thSum.scope = 'col'; thSum.className = 'evalv2-summary-col';
     thSum.textContent = '集計'; g.appendChild(thSum);
@@ -3376,7 +3391,7 @@
       const tr = document.createElement('tr');
       tr.className = 'evalv2-group-row';
       const td = document.createElement('td');
-      td.colSpan = 4;
+      td.colSpan = 3;
       td.className = 'evalv2-group-cell';
       td.textContent = title + '（' + items.length + '件）';
       tr.appendChild(td);
