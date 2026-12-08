@@ -3133,7 +3133,7 @@
       btn.setAttribute('aria-selected', active ? 'true' : 'false');
     });
     document.querySelectorAll('[data-evalv2-band-pane]').forEach((pane) => {
-      pane.hidden = true;
+      pane.hidden = false;
     });
     evalv2ActiveTab = targetId;
     renderEvalv2SingleTable(targetId);
@@ -3338,8 +3338,9 @@
   function renderEvalv2SingleTable(tabId) {
     const section = document.getElementById('evalv2-preview-section');
     if (!section) return;
-    section.querySelectorAll('.evalv2-preview-band-pane, .evalv2-preview-common-section').forEach((el) => {
-      el.style.display = 'none';
+    section.classList.add('evalv2-single-mode');
+    section.querySelectorAll('.evalv2-preview-band-pane').forEach((el) => {
+      el.hidden = false;
     });
     const wrap = ensureEvalv2SingleContainer();
     if (!wrap) return;

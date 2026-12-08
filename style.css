@@ -21,6 +21,8 @@
 #evalv2-single-table-wrap .evalv2-metric-item { display: inline-flex; gap: 4px; align-items: baseline; }
 #evalv2-single-table-wrap .evalv2-metric-label { color: var(--color-text-muted); font-size: 0.85em; }
 #evalv2-single-table-wrap .evalv2-metric-value { font-weight: 600; }
+#evalv2-preview-section.evalv2-single-mode .evalv2-preview-band-pane,
+#evalv2-preview-section.evalv2-single-mode .evalv2-preview-common-section { display: none; }
 
 :root {
 
