@@ -3006,6 +3006,20 @@
     return 'no_recovery';
   }
 
+  /** 月次上限の有無を continuity.rule / reason / work_capacity から判定する */
+  function classifyEvalv2MonthlyCap(plan) {
+    const evalInfo = findTierEvalInfoForPlan(plan);
+    if (!evalInfo) return 'unknown';
+    const continuity = evalInfo.scores && evalInfo.scores.continuity;
+    if (!continuity) return 'unknown';
+    if (continuity.rule === 'monthly_quota_exhaustion') return 'monthly';
+    const text = String(continuity.reason || '') + ' ' + String(continuity.note || '');
+    if (/月次|月間|月額|monthly/i.test(text)) return 'monthly';
+    const cycle = evalInfo.work_capacity && evalInfo.work_capacity.cycle_type;
+    if (cycle === 'monthly') return 'monthly';
+    return 'no_monthly';
+  }
+
   function evalv2PreviewBandHeaderLabel(band) {
     if (band.bandLabel === '実測（要同意）') {
       return '持ち・トークン（実測・45%）';
@@ -3421,6 +3435,8 @@
     tbody.textContent = '';
     const plans = sortEvalv2PlansByRank(subscriptionPlans);
     const recovery = plans.filter((p) => classifyEvalv2PreviewRecoveryGroup(p) === 'recovery');
+    const monthly = recovery.filter((p) => classifyEvalv2MonthlyCap(p) === 'monthly');
+    const noMonthly = recovery.filter((p) => classifyEvalv2MonthlyCap(p) !== 'monthly');
     const noRecovery = plans.filter((p) => classifyEvalv2PreviewRecoveryGroup(p) !== 'recovery');
     const frag = document.createDocumentFragment();
     const addGroup = (title, items) => {
@@ -3438,8 +3454,9 @@
       frag.appendChild(tr);
       items.forEach((p) => frag.appendChild(buildEvalv2PackedRow(p)));
     };
-    addGroup('枠・トークンが時間経過で回復するプラン', recovery);
-    addGroup('回復なし／未確認・要確認プラン', noRecovery);
+    addGroup('枠が回復する（月次の上限あり）', monthly);
+    addGroup('枠が回復する（月次の上限なし）', noMonthly);
+    addGroup('回復しない／要確認', noRecovery);
     tbody.appendChild(frag);
 
     applyEvalv2PackedTable(tabId);
