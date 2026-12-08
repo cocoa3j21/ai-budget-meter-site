@@ -3283,6 +3283,15 @@
       th.appendChild(ps);
     }
     tr.appendChild(th);
+    const evalInfoForNote = findTierEvalInfoForPlan(plan);
+    if (evalInfoForNote) {
+      if (evalInfoForNote.is_pending) {
+        th.title = '実測未取得（評価保留）';
+      } else {
+        const cont = evalInfoForNote.scores && evalInfoForNote.scores.continuity;
+        if (cont && cont.reason) th.title = cont.reason;
+      }
+    }
     const review = document.createElement('td');
     review.className = 'evalv2-preview-metric-col evalv2-review-cell';
     const lineBand = document.createElement('div');
@@ -3453,8 +3462,8 @@
       frag.appendChild(tr);
       items.forEach((p) => frag.appendChild(buildEvalv2PackedRow(p)));
     };
-    addGroup('枠が回復する（月次の上限なし）', noMonthly);
-    addGroup('枠が回復する（月次の上限あり）', monthly);
+    addGroup('枠が回復する（月次上限なし）', noMonthly);
+    addGroup('枠が回復する（月次リセット／上限あり）', monthly);
     addGroup('回復しない／要確認', noRecovery);
     tbody.appendChild(frag);
 
