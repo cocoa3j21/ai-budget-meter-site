@@ -3411,12 +3411,6 @@
     return band.bandLabel;
   }
 
-  function evalv2PreviewBandTooltip(band) {
-    const header = evalv2PreviewBandHeaderLabel(band);
-    const items = band.rows.map((row) => row.label).join(' / ');
-    return items ? `${header}: ${items}` : header;
-  }
-
   function evalv2PreviewMetricShortLabel(rowLabel) {
     if (typeof rowLabel !== 'string') return '—';
     const paren = rowLabel.indexOf(' (');
