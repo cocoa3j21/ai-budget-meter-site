@@ -34,6 +34,13 @@
     }
   })();
 
+  /**
+   * 帯別表の表示ポリシー（採点式・total_percent の自動投入とは別）。
+   * placeholder: 未計測はすべて ?（本番 polish 合意）
+   * axis-provisional: evalv2MetricValue / applyPct100V2Preview（旧4軸按分・別途 GO）
+   */
+  const EVALV2_BAND_DISPLAY_MODE = 'placeholder';
+
   /** pct100-v2 プレビュー帯定義（表示のみ・1帯=1列に集約） */
   const EVALV2_PREVIEW_SUMMARY_LABELS = ['適用最大', '除外数', '総合%', 'ランク (S〜F)'];
   /** ?evalv2=preview の帯タブ（TOP / STANDARD / LIGHT） */
@@ -213,6 +220,7 @@
    * 実測未取得のため「暫定」であることを title に明示する。
    */
   function applyPct100V2Preview() {
+    if (EVALV2_BAND_DISPLAY_MODE !== 'axis-provisional') return;
     const tabIds = ['top', 'standard', 'light', 'common'];
     const groupKeys = ['recovery', 'no-recovery'];
     tabIds.forEach((tabId) => {
@@ -3147,10 +3155,9 @@
       btn.setAttribute('aria-selected', active ? 'true' : 'false');
     });
     document.querySelectorAll('[data-evalv2-band-pane]').forEach((pane) => {
-      pane.hidden = false;
+      const show = pane.getAttribute('data-evalv2-band-pane') === targetId;
+      pane.hidden = !show;
     });
-    evalv2ActiveTab = targetId;
-    renderEvalv2SingleTable(targetId);
   }
 
   function bindEvalv2PreviewBandTabs() {
@@ -3604,15 +3611,19 @@
     const recoveryPlans = plans.filter((p) => classifyEvalv2PreviewRecoveryGroup(p) === 'recovery');
     const noRecoveryPlans = plans.filter((p) => classifyEvalv2PreviewRecoveryGroup(p) !== 'recovery');
 
+    section.classList.remove('evalv2-single-mode');
+    const staleSingleWrap = document.getElementById('evalv2-single-table-wrap');
+    if (staleSingleWrap) staleSingleWrap.remove();
+
     previewSlots.forEach((slot) => {
       const groupPlans = slot.group === 'recovery' ? recoveryPlans : noRecoveryPlans;
       buildEvalv2PreviewTableHeader(slot.headerRow, slot.tabId);
       appendEvalv2PreviewPlanRows(slot.tbody, groupPlans, slot.tabId);
     });
 
-    // pct100-v2 帯指標を旧4軸から暫定換算して反映（実測は summary.json 取得後に差し替え）
-    applyPct100V2Preview();
-    renderEvalv2SingleTable(evalv2ActiveTab);
+    if (EVALV2_BAND_DISPLAY_MODE === 'axis-provisional') {
+      applyPct100V2Preview();
+    }
   }
 
   function switchMode(mode) {
