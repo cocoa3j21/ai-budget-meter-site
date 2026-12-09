@@ -3639,28 +3639,6 @@
     return wrap;
   }
 
-  function buildEvalv2SingleRow(plan, cols) {
-    const tr = document.createElement('tr');
-    tr.dataset.planId = plan.id;
-    const th = document.createElement('th');
-    th.scope = 'row';
-    th.className = 'evalv2-preview-sticky-col';
-    th.textContent = plan.name || plan.id || '—';
-    tr.appendChild(th);
-    cols.forEach((col) => {
-      const td = document.createElement('td');
-      td.className = 'evalv2-preview-unknown evalv2-preview-metric-col';
-      td.textContent = '?';
-      td.title = evalv2PlainMetricTitle(col.header);
-      tr.appendChild(td);
-    });
-    const tdSum = document.createElement('td');
-    tdSum.className = 'evalv2-summary-col evalv2-preview-unknown';
-    tdSum.textContent = '?';
-    tr.appendChild(tdSum);
-    return tr;
-  }
-
   function createEvalv2PackCell(group) {
     const td = document.createElement('td');
     td.className = 'evalv2-preview-metric-col evalv2-pack-cell';
