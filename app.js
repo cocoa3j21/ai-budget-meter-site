@@ -1770,21 +1770,6 @@
   }
 
   /**
-   * 定額プラン（サブスク）のコスパ指数（0〜100点）の算出
-   * 5軸評価: ①実質API還元枠(25) + ②自動回復・即死耐性(10) + ③Agent×頭脳性能(35) + ④低価格性(15) + ⑤特典・割引(15)
-   * ※ 一般モード（デフォルト）時は一般特典、学割ON時は学割特典スコアを採用
-   */
-  function calculateSubValueScore(plan) {
-    if (!plan.scoreBreakdown) return 75;
-    const b = plan.scoreBreakdown;
-    const perkScore = includeStudentDiscount
-      ? (b.perkStudent !== undefined ? b.perkStudent : (b.perk || 0))
-      : (b.perkGeneral !== undefined ? b.perkGeneral : (b.perk || 0));
-    const total = (b.quota || 0) + (b.refresh || 0) + (b.agent || 0) + (b.price || 0) + perkScore;
-    return Math.min(99, Math.max(40, Math.round(total)));
-  }
-
-  /**
    * 月額課金（$20）換算トークン数・日本語文字数の算出
    */
   // 月額$20換算トークン数の算出（根拠のない日本語文字数換算は排除：要件7）
