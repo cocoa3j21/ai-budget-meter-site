@@ -39,7 +39,7 @@
    * placeholder: 未計測はすべて ?（本番 polish 合意）
    * axis-provisional: evalv2MetricValue / applyPct100V2Preview（旧4軸按分・別途 GO）
    */
-  const EVALV2_BAND_DISPLAY_MODE = 'placeholder';
+  const EVALV2_BAND_DISPLAY_MODE = 'axis-provisional';
 
   /** pct100-v2 プレビュー帯定義（表示のみ・1帯=1列に集約） */
   const EVALV2_PREVIEW_SUMMARY_LABELS = ['適用最大', '除外数', '総合%', 'ランク (S〜F)'];
@@ -161,6 +161,30 @@
     return keys ? evalv2PickNumber(band, keys) : null;
   }
 
+  let evalv2MetricsV2Data = null;
+
+  /** 10項目版（subscriptions_tier_v2.json）を任意ロード。未配置時は旧4軸按分にフォールバックする */
+  async function loadEvalv2MetricsV2() {
+    try {
+      const res = await fetch('subscriptions_tier_v2.json', { cache: 'no-store' });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data && Array.isArray(data.plans)) {
+        evalv2MetricsV2Data = data;
+        renderSubscriptions();
+      }
+    } catch (_) { /* フォールバック */ }
+  }
+
+  /** metrics_v2 を評価情報へ併合する（旧4軸 scores は保持） */
+  function evalv2WithMetricsV2(evalInfo) {
+    if (!evalInfo || evalInfo.is_pending) return evalInfo;
+    if (!evalv2MetricsV2Data || !Array.isArray(evalv2MetricsV2Data.plans)) return evalInfo;
+    const rec = evalv2MetricsV2Data.plans.find((p) => p.plan_id === evalInfo.plan_id);
+    if (!rec || !rec.metrics_v2) return evalInfo;
+    return { ...evalInfo, metrics_v2: rec.metrics_v2 };
+  }
+
   /** 実測サマリを任意ロード（未配置・取得失敗時は旧4軸按分のまま） */
   async function loadEvalv2MeasureSummary() {
     const candidates = ['measure_summary.json', 'summary.json'];
@@ -182,9 +206,37 @@
    * 旧4軸（payment/quota/fit/continuity）から pct100-v2 帯指標へ暫定換算する。
    * 実測（持ち・トークンの実利用量）ではなく、既存4軸スコアの比率を配点上限へ按分した値。
    */
-  function evalv2MetricValue(evalInfo, plan, shortLabel, maxVal) {
+  const EVALV2_METRIC_KEY_BY_LABEL = {
+    '持ち': 'mochi',
+    'トークン': 'token',
+    '回復周期': 'recovery_cycle',
+    '効率': 'efficiency',
+    'モデル性能': 'model_perf',
+    '安定性': 'stability',
+    '契約': 'contract',
+    '特典': 'perk',
+    'セール': 'sale',
+    '柔軟性': 'flexibility'
+  };
+
+  /** metrics_v2（10項目・移行スクリプト生成）の該当帯値を優先参照する */
+  function evalv2MetricsV2Value(evalInfo, tabId, shortLabel) {
+    const m = evalInfo && evalInfo.metrics_v2;
+    if (!m || !m.bands || typeof m.bands !== 'object') return null;
+    const band = m.bands[tabId];
+    if (!band || typeof band !== 'object') return null;
+    const key = EVALV2_METRIC_KEY_BY_LABEL[shortLabel];
+    if (!key) return null;
+    const cell = band[key];
+    if (!cell || typeof cell.score !== 'number' || isNaN(cell.score)) return null;
+    return cell.score;
+  }
+
+  function evalv2MetricValue(evalInfo, plan, shortLabel, maxVal, tabId) {
     if (maxVal == null) return null;
     if (!evalInfo || evalInfo.is_pending) return null;
+    const v2 = evalv2MetricsV2Value(evalInfo, tabId, shortLabel);
+    if (v2 != null) return Math.max(0, Math.min(maxVal, v2));
     const rQuota = evalv2AxisRatio(evalInfo, 'quota');
     const rCont = evalv2AxisRatio(evalInfo, 'continuity');
     const rPay = evalv2AxisRatio(evalInfo, 'payment');
@@ -204,11 +256,13 @@
           return plan.deal.hasDeal ? maxVal : 0;
         }
         return null;
-      case '特典':
-        if (plan && plan.deal && (plan.deal.specialDeal || plan.deal.badge)) {
-          return maxVal;
-        }
-        return null;
+      case '特典': {
+        // metrics_v2 が無い場合は payment と fit の重み付き平均を暫定値にする
+        if (rPay != null && rFit != null) ratio = (rPay + rFit) / 2;
+        else if (rPay != null) ratio = rPay;
+        else if (rFit != null) ratio = rFit;
+        break;
+      }
       default: return null;
     }
     if (ratio == null) return null;
@@ -251,7 +305,7 @@
               ? evalv2MeasuredMetric(planId, tabId, col.header)
               : null;
             const isMeasured = measuredRaw != null;
-            let val = isMeasured ? measuredRaw : evalv2MetricValue(evalInfo, plan, col.header, maxVal);
+            let val = isMeasured ? measuredRaw : evalv2MetricValue(evalInfo, plan, col.header, maxVal, tabId);
             if (val != null && maxVal != null) val = Math.max(0, Math.min(maxVal, val));
             td.classList.remove('evalv2-preview-unknown');
             if (val == null) {
@@ -2990,7 +3044,8 @@
 
   function findTierEvalInfoForPlan(plan) {
     if (!tierEvaluationData || !Array.isArray(tierEvaluationData.plans)) return null;
-    return tierEvaluationData.plans.find((p) => p.plan_id === plan.id) || null;
+    const rec = tierEvaluationData.plans.find((p) => p.plan_id === plan.id) || null;
+    return evalv2WithMetricsV2(rec);
   }
 
   /**
@@ -3160,6 +3215,9 @@
     });
   }
 
+  /** 選択中タブ（統合表の帯切替用。bindEvalv2PreviewBandTabs より前に宣言する） */
+  let evalv2ActiveTab = 'top';
+
   function bindEvalv2PreviewBandTabs() {
     const tablist = document.getElementById('evalv2-preview-band-tablist');
     if (!tablist || tablist.dataset.evalv2BandTabsBound) return;
@@ -3167,7 +3225,12 @@
     tablist.querySelectorAll('[data-evalv2-band-tab]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const tabId = btn.getAttribute('data-evalv2-band-tab');
-        if (tabId) setEvalv2PreviewActiveBandTab(tabId);
+        if (!tabId) return;
+        setEvalv2PreviewActiveBandTab(tabId);
+        evalv2ActiveTab = tabId;
+        if (EVALV2_BAND_DISPLAY_MODE === 'axis-provisional') {
+          renderEvalv2SingleTable(tabId);
+        }
       });
     });
   }
@@ -3191,7 +3254,7 @@
    * pct100-v2 帯別比較表（本番既定）: 未計測セルはすべて ?（total_percent は計算しない）
    */
   // --- pct100-v2 統合1テーブル（帯タブ=列切替、共通は常時、グループ行で統合） ---
-  let evalv2ActiveTab = 'top';
+  // evalv2ActiveTab は bindEvalv2PreviewBandTabs より前で宣言する（定義順の TDZ 回避）
 
   function evalv2SingleColumnDefs(tabId) {
     const bandLabel = tabId === 'common'
@@ -3324,7 +3387,7 @@
         ? evalv2MeasuredMetric(planId, col.tabId, col.header)
         : null;
       const isMeasured = measuredRaw != null;
-      let val = isMeasured ? measuredRaw : evalv2MetricValue(evalInfo, plan, col.header, col.max);
+      let val = isMeasured ? measuredRaw : evalv2MetricValue(evalInfo, plan, col.header, col.max, col.tabId);
       if (val != null && col.max != null) val = Math.max(0, Math.min(col.max, val));
       const item = document.createElement('span');
       item.className = 'evalv2-metric-item';
@@ -3497,7 +3560,7 @@
           ? evalv2MeasuredMetric(planId, col.tabId, col.header)
           : null;
         const isMeasured = measuredRaw != null;
-        let val = isMeasured ? measuredRaw : evalv2MetricValue(evalInfo, plan, col.header, col.max);
+        let val = isMeasured ? measuredRaw : evalv2MetricValue(evalInfo, plan, col.header, col.max, col.tabId);
         if (val != null && col.max != null) val = Math.max(0, Math.min(col.max, val));
         td.classList.remove('evalv2-preview-unknown');
         if (val == null) {
@@ -3611,10 +3674,6 @@
     const recoveryPlans = plans.filter((p) => classifyEvalv2PreviewRecoveryGroup(p) === 'recovery');
     const noRecoveryPlans = plans.filter((p) => classifyEvalv2PreviewRecoveryGroup(p) !== 'recovery');
 
-    section.classList.remove('evalv2-single-mode');
-    const staleSingleWrap = document.getElementById('evalv2-single-table-wrap');
-    if (staleSingleWrap) staleSingleWrap.remove();
-
     previewSlots.forEach((slot) => {
       const groupPlans = slot.group === 'recovery' ? recoveryPlans : noRecoveryPlans;
       buildEvalv2PreviewTableHeader(slot.headerRow, slot.tabId);
@@ -3622,7 +3681,13 @@
     });
 
     if (EVALV2_BAND_DISPLAY_MODE === 'axis-provisional') {
-      applyPct100V2Preview();
+      // 統合1テーブル（帯タブ=列切替・共通は packs 内）で描画し、帯別ペインは隠す
+      evalv2ActiveTab = evalv2ActiveTab || 'top';
+      renderEvalv2SingleTable(evalv2ActiveTab);
+    } else {
+      section.classList.remove('evalv2-single-mode');
+      const staleSingleWrap = document.getElementById('evalv2-single-table-wrap');
+      if (staleSingleWrap) staleSingleWrap.remove();
     }
   }
 
@@ -3741,6 +3806,7 @@
     initTheme();
     loadSettingsAndCache();
     loadTierData();
+    void loadEvalv2MetricsV2();
     void loadEvalv2MeasureSummary();
     loadCampaignsData();
     initEventListeners();

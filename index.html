@@ -128,7 +128,7 @@
         <!-- pct100-v2 帯別比較（本番既定）。?evalv2=legacy で従来4軸のみ -->
         <section id="evalv2-preview-section" class="evalv2-preview-section" aria-labelledby="evalv2-preview-heading">
           <div class="evalv2-preview-banner" role="status">
-            <strong>新評価方式（pct100-v2）試行中</strong>— 帯別表は実測・採点が未投入のため、数値・ランク（集計列含む）とも <code>?</code> 表示。確定に近い S/A/B/C 比較は下の折りたたみから。<a href="?evalv2=legacy">従来レイアウトのみ</a>。
+            <strong>新評価方式（pct100-v2）10項目表示</strong>— 帯別項目は旧4軸からの換算値（実測が揃うまでは暫定値）。評価保留プランは <code>—</code> 表示。確定済みの S/A/B/C 比較は下の折りたたみ（従来4軸・監査用に保持）から。<a href="?evalv2=legacy">従来レイアウトのみ</a>。
           </div>
           <h3 id="evalv2-preview-heading" class="evalv2-preview-title">🔬 新評価方式（pct100-v2）比較表</h3>
           <p class="evalv2-preview-note">帯ごとにタブ切替（TOP／STANDARD／LIGHT）。各タブは当該帯の5項目を列表示し、プランは行のまま（行×列の転置形式）。共通5項目はタブ外の「共通評価」で常時表示。実測の持ち・トークンは採点前に別途合意が必要です。プランは <code>subscriptions_tier.json</code> の <code>continuity.rule</code> 等で「回復あり／要確認」の2表に分けます。</p>
@@ -399,6 +399,6 @@
     </footer>
   </div>
 
-  <script src="app.js?v=58a177b"></script>
+  <script src="app.js"></script>
 </body>
 </html>
