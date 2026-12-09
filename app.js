@@ -252,7 +252,7 @@
   /** 内部キーを画面に出さないための言い換え */
   const EVALV2_QUOTA_STATUS_PLAIN = {
     quantitative_limited: '上限が公表されている（予測しやすい）',
-    dynamic_fair_use: '上限は公表されていない（fair use）',
+    dynamic_fair_use: '上限は公表されていない（利用状況に応じて変わる）',
     unknown: '上限が未確認'
   };
 
