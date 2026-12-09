@@ -3639,16 +3639,6 @@
     return wrap;
   }
 
-  function createEvalv2PackCell(group) {
-    const td = document.createElement('td');
-    td.className = 'evalv2-preview-metric-col evalv2-pack-cell';
-    td.dataset.group = group;
-    const pack = document.createElement('div');
-    pack.className = 'evalv2-metric-pack';
-    td.appendChild(pack);
-    return { td, pack };
-  }
-
   function buildEvalv2PackedRow(plan) {
     const tr = document.createElement('tr');
     tr.dataset.planId = plan.id;
