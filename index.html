@@ -127,20 +127,21 @@
 
         <!-- pct100-v2 帯別比較（本番既定）。?evalv2=legacy で従来4軸のみ -->
         <section id="evalv2-preview-section" class="evalv2-preview-section" aria-labelledby="evalv2-preview-heading">
+          <p class="evalv2-preview-note">このページは、AIの定額プランを同じ条件で比べるためのものです。点数が高いほど、料金・利用枠・使いやすさのバランスが良いことを示します。</p>
           <div class="evalv2-preview-banner" role="status">
-            <strong>新評価方式（pct100-v2）10項目表示</strong>— 帯別項目は旧4軸からの換算値（実測が揃うまでは暫定値）。評価保留プランは <code>—</code> 表示。確定済みの S/A/B/C 比較は下の折りたたみ（従来4軸・監査用に保持）から。<a href="?evalv2=legacy">従来レイアウトのみ</a>。
+            <strong>新しい比べ方（10項目）</strong>— いまは公開情報から計算した暫定値です。実測が揃うと変わる可能性があります。評価を保留しているプランは <code>—</code> で表示します。これまでどおりの S/A/B/C 比較は、下の「これまでの比較表」を開くと見られます。<a href="?evalv2=legacy">従来レイアウトのみ</a>。
           </div>
-          <h3 id="evalv2-preview-heading" class="evalv2-preview-title">🔬 新評価方式（pct100-v2）比較表</h3>
-          <p class="evalv2-preview-note">帯ごとにタブ切替（TOP／STANDARD／LIGHT）。各タブは当該帯の5項目を列表示し、プランは行のまま（行×列の転置形式）。共通5項目はタブ外の「共通評価」で常時表示。値にカーソルを合わせると、旧4軸の根拠・公式引用・分類キー（quota.status / continuity.rule / fit.features）を表示します。実測の持ち・トークンは採点前に別途合意が必要です。プランは <code>subscriptions_tier.json</code> の <code>continuity.rule</code> 等で「回復あり／要確認」の2表に分けます。</p>
+          <h3 id="evalv2-preview-heading" class="evalv2-preview-title">🔬 新しい比べ方（10項目）の比較表</h3>
+          <p class="evalv2-preview-note">上位／標準／軽量のタブで、比べる項目を切り替えられます。どのプランにも共通の5項目は「共通評価」にまとめました。値にカーソルを合わせると、評価の理由と公式の記載を表示します。ランクは S＝とても良い／A＝良い／B＝ふつう／C＝やや注意／D〜F＝条件が合いにくい、の目安です。持ち枠とトークンの実測は、採点の前に別途合意が必要です。</p>
           <ul id="evalv2-preview-legend" class="evalv2-preview-legend"></ul>
           <nav id="evalv2-preview-band-tablist" class="filter-tab-bar evalv2-preview-band-tablist" role="tablist" aria-label="pct100-v2 評価帯タブ">
-            <button type="button" class="filter-tab active evalv2-preview-band-tab" id="evalv2-preview-tab-top" data-evalv2-band-tab="top" role="tab" aria-selected="true" aria-controls="evalv2-preview-pane-top">TOP帯</button>
-            <button type="button" class="filter-tab evalv2-preview-band-tab" id="evalv2-preview-tab-standard" data-evalv2-band-tab="standard" role="tab" aria-selected="false" aria-controls="evalv2-preview-pane-standard">STANDARD帯</button>
-            <button type="button" class="filter-tab evalv2-preview-band-tab" id="evalv2-preview-tab-light" data-evalv2-band-tab="light" role="tab" aria-selected="false" aria-controls="evalv2-preview-pane-light">LIGHT帯</button>
+            <button type="button" class="filter-tab active evalv2-preview-band-tab" id="evalv2-preview-tab-top" data-evalv2-band-tab="top" role="tab" aria-selected="true" aria-controls="evalv2-preview-pane-top">上位帯</button>
+            <button type="button" class="filter-tab evalv2-preview-band-tab" id="evalv2-preview-tab-standard" data-evalv2-band-tab="standard" role="tab" aria-selected="false" aria-controls="evalv2-preview-pane-standard">標準帯</button>
+            <button type="button" class="filter-tab evalv2-preview-band-tab" id="evalv2-preview-tab-light" data-evalv2-band-tab="light" role="tab" aria-selected="false" aria-controls="evalv2-preview-pane-light">軽量帯</button>
           </nav>
           <section class="evalv2-preview-common-section" aria-labelledby="evalv2-preview-common-heading">
             <h4 id="evalv2-preview-common-heading" class="evalv2-preview-group-title">共通評価</h4>
-            <p class="evalv2-preview-group-sub">全プラン共通の5項目（TOP／STANDARD／LIGHT タブの外で常時表示）</p>
+            <p class="evalv2-preview-group-sub">どのプランにも共通の5項目です。</p>
             <div class="evalv2-preview-group">
               <h5 class="evalv2-preview-group-title">枠・トークンが時間経過で回復するプラン</h5>
               <p class="evalv2-preview-group-sub">分類: <code>continuity.rule</code> が短期ローリング／週次リセット、または <code>work_capacity.cycle_type</code> が rolling_5h・weekly・daily_weekly（tier JSON 記載のみ）</p>
@@ -262,7 +263,7 @@
               } catch (_) {}
             })(document.currentScript.parentElement);
           </script>
-          <summary class="legacy-sub-table-summary">本番表示（4軸 S/A/B/C・プラン行表）を開く</summary>
+          <summary class="legacy-sub-table-summary">これまでの比較表（S/A/B/C）を開く</summary>
           <div class="model-table-container">
             <table class="model-table sub-table" aria-label="主要AI月額定額プラン比較表">
               <thead>
