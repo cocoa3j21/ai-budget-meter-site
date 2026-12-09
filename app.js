@@ -23,6 +23,9 @@
   const DEFAULT_RATE = 155;
   const FETCH_TIMEOUT_MS = 8000;
 
+  /* ==========================================================================
+   * pct100-v2: 定数（表示ポリシー・帯定義・ラベル）
+   * ========================================================================== */
   /** pct100-v2 帯タブUI（本番既定）。?evalv2=legacy で従来レイアウト（4軸表のみ・常時展開）へ */
   const evalv2LayoutEnabled = (() => {
     try {
@@ -97,7 +100,9 @@
     }
   ];
 
-  // --- pct100-v2 スコア算出・帯タブ反映 ---
+  /* ==========================================================================
+   * pct100-v2: 計算（スコア帯）
+   * ========================================================================== */
   function calcPct100Score(rawScore) {
     if (rawScore >= 90) return 'S';
     if (rawScore >= 80) return 'A';
@@ -114,6 +119,9 @@
     return m ? parseFloat(m[1]) : null;
   }
 
+  /* ==========================================================================
+   * pct100-v2: 計算（4軸比率）
+   * ========================================================================== */
   /** 旧4軸スコアの達成率(0〜1)。軸または max が無ければ null */
   function evalv2AxisRatio(evalInfo, axisKey) {
     if (!evalInfo || !evalInfo.scores) return null;
@@ -125,6 +133,9 @@
   /** 実測サマリ（measure_summary.json / summary.json）が存在すれば帯指標より優先する */
   let evalv2MeasureSummary = null;
 
+  /* ==========================================================================
+   * pct100-v2: 実測データの取り込み（measure_summary / subscriptions_tier_v2）
+   * ========================================================================== */
   const EVALV2_MEASURE_METRIC_KEYS = {
     '持ち': ['mochi', 'holding', 'holdings'],
     'トークン': ['token', 'tokens', 'token_allowance'],
@@ -171,6 +182,7 @@
       const data = await res.json();
       if (data && Array.isArray(data.plans)) {
         evalv2MetricsV2Data = data;
+        applyEvalv2MetricsV2Rules(data.metrics_v2_rules);
         renderSubscriptions();
       }
     } catch (_) { /* フォールバック */ }
@@ -294,6 +306,9 @@
     return hint ? name + '（' + hint + '）' : name;
   }
 
+  /* ==========================================================================
+   * pct100-v2: 計算（指標値・補正係数）
+   * ========================================================================== */
   /** metrics_v2（10項目・移行スクリプト生成）の該当帯値を優先参照する */
   function evalv2MetricsV2Value(evalInfo, tabId, shortLabel) {
     const m = evalInfo && evalInfo.metrics_v2;
@@ -307,20 +322,66 @@
     return cell.score;
   }
 
-  /** metrics_v2 未読込時のフォールバックでも同じ補正を使う（移行スクリプトと同一係数） */
-  const EVALV2_QUOTA_STATUS_FACTOR = {
-    quantitative_limited: { stability: 1.0, contract: 1.0 },
-    dynamic_fair_use: { stability: 0.7, contract: 0.85 }
-  };
-  const EVALV2_CONTINUITY_RULE_FACTOR = {
-    short_rolling_with_limits_or_no_fallback: 1.0,
-    rolling_5h: 1.0,
-    daily_reset: 1.0,
-    weekly_reset: 0.85,
-    monthly_quota_exhaustion: 0.6,
-    monthly_reset: 0.6
-  };
+  /**
+   * metrics_v2 未読込時のフォールバック係数（既定値）。
+   * 生成データ側に metrics_v2_rules があれば applyEvalv2MetricsV2Rules() が上書きする。
+   */
+  function evalv2DefaultQuotaStatusFactor() {
+    return {
+      quantitative_limited: { stability: 1.0, contract: 1.0 },
+      dynamic_fair_use: { stability: 0.7, contract: 0.85 }
+    };
+  }
+
+  function evalv2DefaultContinuityRuleFactor() {
+    return {
+      short_rolling_with_limits_or_no_fallback: 1.0,
+      rolling_5h: 1.0,
+      daily_reset: 1.0,
+      weekly_reset: 0.85,
+      monthly_quota_exhaustion: 0.6,
+      monthly_reset: 0.6
+    };
+  }
+
+  const EVALV2_SALE_FULL_RATIO_DEFAULT = 0.25;
   const EVALV2_FLEX_FLAGS = ['autonomous_agent', 'ide_integration', 'execution_support'];
+
+  let EVALV2_QUOTA_STATUS_FACTOR = evalv2DefaultQuotaStatusFactor();
+  let EVALV2_CONTINUITY_RULE_FACTOR = evalv2DefaultContinuityRuleFactor();
+  let EVALV2_SALE_FULL_RATIO = EVALV2_SALE_FULL_RATIO_DEFAULT;
+
+  /**
+   * 生成データ（subscriptions_tier_v2.json の metrics_v2_rules）を係数表へ反映する。
+   * 毎回既定値へ戻してから上書きするため、再読み込み時に前回の値が残らない。
+   * 数値以外は無視する（Number.isFinite）。
+   */
+  function applyEvalv2MetricsV2Rules(rules) {
+    EVALV2_QUOTA_STATUS_FACTOR = evalv2DefaultQuotaStatusFactor();
+    EVALV2_CONTINUITY_RULE_FACTOR = evalv2DefaultContinuityRuleFactor();
+    EVALV2_SALE_FULL_RATIO = EVALV2_SALE_FULL_RATIO_DEFAULT;
+    if (!rules || typeof rules !== 'object') return;
+    const quota = rules.quota_status_factor;
+    if (quota && typeof quota === 'object') {
+      Object.keys(quota).forEach((key) => {
+        const v = quota[key];
+        if (v && Number.isFinite(v.stability) && Number.isFinite(v.contract)) {
+          EVALV2_QUOTA_STATUS_FACTOR[key] = { stability: v.stability, contract: v.contract };
+        }
+      });
+    }
+    const ruleFactors = rules.continuity_rule_factor;
+    if (ruleFactors && typeof ruleFactors === 'object') {
+      Object.keys(ruleFactors).forEach((key) => {
+        if (Number.isFinite(ruleFactors[key])) {
+          EVALV2_CONTINUITY_RULE_FACTOR[key] = ruleFactors[key];
+        }
+      });
+    }
+    if (Number.isFinite(rules.sale_full_ratio) && rules.sale_full_ratio > 0) {
+      EVALV2_SALE_FULL_RATIO = rules.sale_full_ratio;
+    }
+  }
 
   function evalv2QuotaStatusFactor(evalInfo, metric) {
     const quota = evalInfo && evalInfo.scores && evalInfo.scores.quota;
@@ -399,7 +460,7 @@
       base = evaluation.cost_90d_yen + savings;
     }
     if (base == null || base <= 0) return null;
-    return Math.max(0, Math.min(1, savings / (base * 0.25)));
+    return Math.max(0, Math.min(1, savings / (base * EVALV2_SALE_FULL_RATIO)));
   }
 
   function evalv2MetricValue(evalInfo, plan, shortLabel, maxVal, tabId) {
@@ -513,6 +574,18 @@
     return parts.join(' / ');
   }
 
+  /**
+   * セル値の補足文（未取得／実測／暫定）を1か所に集約する。
+   * extended=true は「実測が揃うと変わる」注記付き（帯別プレビュー用）。
+   */
+  function evalv2ValueSuffix(val, isMeasured, rowSource, extended) {
+    if (val == null) return '：まだ数値がありません';
+    if (isMeasured) return rowSource === 'public' ? '：公開情報からの暫定値' : '：実測値';
+    return extended
+      ? '：いまは暫定値です（実測が揃うと変わる可能性があります）'
+      : '：いまは暫定値です';
+  }
+
   /** セルの title に証跡を後置する（保留・未読込時は base のみ） */
   function evalv2CellTitle(evalInfo, shortLabel, baseText) {
     const detail = (evalInfo && !evalInfo.is_pending) ? evalv2EvidenceDetail(evalInfo, shortLabel) : '';
@@ -561,13 +634,11 @@
             if (val == null) {
               td.textContent = '—';
               td.classList.add('evalv2-preview-pending');
-              td.title = evalv2CellTitle(evalInfo, col.header, evalv2PlainMetricTitle(col.header) + '：まだ数値がありません');
+              td.title = evalv2CellTitle(evalInfo, col.header, evalv2PlainMetricTitle(col.header) + evalv2ValueSuffix(val, isMeasured, rowSource, false));
             } else {
               td.textContent = String(Math.round(val * 100) / 100);
               td.classList.add('evalv2-preview-value');
-              td.title = evalv2CellTitle(evalInfo, col.header, evalv2PlainMetricTitle(col.header) + (isMeasured
-                ? (rowSource === 'public' ? '：公開情報からの暫定値' : '：実測値')
-                : '：いまは暫定値です（実測が揃うと変わる可能性があります）'));
+              td.title = evalv2CellTitle(evalInfo, col.header, evalv2PlainMetricTitle(col.header) + evalv2ValueSuffix(val, isMeasured, rowSource, true));
             }
           });
           const summaryTd = cells[columns.length];
@@ -3364,6 +3435,9 @@
     return EVALV2_PREVIEW_SUMMARY_LABELS.map((label) => `${label}: ?`).join(' / ');
   }
 
+  /* ==========================================================================
+   * pct100-v2: 描画（列定義・テーブル・ツールチップ）
+   * ========================================================================== */
   function evalv2PreviewMetricColumnsFromBand(band) {
     if (!band || !Array.isArray(band.rows)) return [];
     return band.rows.map((row) => ({
@@ -3468,6 +3542,9 @@
   /** 選択中タブ（統合表の帯切替用。bindEvalv2PreviewBandTabs より前に宣言する） */
   let evalv2ActiveTab = 'top';
 
+  /* ==========================================================================
+   * pct100-v2: バインド（帯タブのイベント登録）
+   * ========================================================================== */
   function bindEvalv2PreviewBandTabs() {
     const tablist = document.getElementById('evalv2-preview-band-tablist');
     if (!tablist || tablist.dataset.evalv2BandTabsBound) return;
@@ -3656,11 +3733,7 @@
       v.textContent = val == null ? '—' : String(Math.round(val * 100) / 100);
       item.appendChild(lab);
       item.appendChild(v);
-      item.title = evalv2CellTitle(evalInfo, col.header, evalv2PlainMetricTitle(col.header) + (val == null
-        ? '：まだ数値がありません'
-        : (isMeasured
-          ? (rowSource === 'public' ? '：公開情報からの暫定値' : '：実測値')
-          : '：いまは暫定値です')));
+      item.title = evalv2CellTitle(evalInfo, col.header, evalv2PlainMetricTitle(col.header) + evalv2ValueSuffix(val, isMeasured, rowSource, false));
       item.setAttribute('aria-label', evalv2PlainMetricTitle(col.header) + ' '
         + (val == null ? '—' : String(Math.round(val * 100) / 100)));
       pack.appendChild(item);
@@ -3797,78 +3870,6 @@
     tbody.appendChild(frag);
 
     applyEvalv2PackedTable(tabId);
-  }
-
-  function applyEvalv2SingleTable(tabId, cols) {
-    const tbody = document.getElementById('evalv2-single-tbody');
-    if (!tbody) return;
-    Array.from(tbody.children).forEach((tr) => {
-      const planId = tr.dataset ? tr.dataset.planId : null;
-      if (!planId) return;
-      const plan = subscriptionPlans.find((p) => p.id === planId) || null;
-      const evalInfo = plan ? findTierEvalInfoForPlan(plan) : null;
-      const planMeasure = evalv2MeasuredPlan(planId);
-      const rowSource = planMeasure && planMeasure.source ? planMeasure.source : null;
-      const cells = Array.from(tr.children).slice(1);
-      let applicableMax = 0;
-      cols.forEach((col, i) => {
-        const td = cells[i];
-        if (!td) return;
-        if (col.max != null) applicableMax += col.max;
-        const measuredRaw = evalInfo && !evalInfo.is_pending
-          ? evalv2MeasuredMetric(planId, col.tabId, col.header)
-          : null;
-        const isMeasured = measuredRaw != null;
-        let val = isMeasured ? measuredRaw : evalv2MetricValue(evalInfo, plan, col.header, col.max, col.tabId);
-        if (val != null && col.max != null) val = Math.max(0, Math.min(col.max, val));
-        td.classList.remove('evalv2-preview-unknown');
-        if (val == null) {
-          td.textContent = '—';
-          td.classList.add('evalv2-preview-pending');
-          td.title = evalv2CellTitle(evalInfo, col.header, evalv2PlainMetricTitle(col.header) + '：まだ数値がありません');
-        } else {
-          td.textContent = String(Math.round(val * 100) / 100);
-          td.classList.add('evalv2-preview-value');
-          td.title = evalv2CellTitle(evalInfo, col.header, evalv2PlainMetricTitle(col.header) + (isMeasured
-            ? (rowSource === 'public' ? '：公開情報からの暫定値' : '：実測値')
-            : '：いまは暫定値です'));
-        }
-      });
-      const summaryTd = cells[cols.length];
-      if (!summaryTd) return;
-      summaryTd.classList.remove('evalv2-preview-unknown');
-      if (!evalInfo || evalInfo.is_pending) {
-        summaryTd.textContent = '—';
-        summaryTd.classList.add('evalv2-preview-pending');
-        summaryTd.title = EVALV2_PREVIEW_SUMMARY_LABELS.map((l) => l + ': 保留').join(' / ');
-        return;
-      }
-      const measuredPct = (planMeasure && typeof planMeasure.total_percent === 'number' && isFinite(planMeasure.total_percent))
-        ? planMeasure.total_percent : null;
-      const pct = measuredPct != null ? measuredPct : (typeof evalInfo.total_score === 'number' ? evalInfo.total_score : null);
-      const rank = (planMeasure && typeof planMeasure.rank === 'string' && planMeasure.rank)
-        ? planMeasure.rank : (pct != null ? calcPct100Score(pct) : '—');
-      const oldRank = typeof evalInfo.rank === 'string' ? evalInfo.rank : '—';
-      const excl = (planMeasure && typeof planMeasure.excluded === 'number')
-        ? planMeasure.excluded
-        : ((evalInfo.scores && evalInfo.scores.fit && Array.isArray(evalInfo.scores.fit.exclusions))
-          ? evalInfo.scores.fit.exclusions.length : 0);
-      const appliedMax = (planMeasure && typeof planMeasure.applied_max === 'number')
-        ? planMeasure.applied_max : applicableMax;
-      summaryTd.textContent = pct != null ? pct.toFixed(1) + '% (' + rank + ')' : '—';
-      summaryTd.classList.add('evalv2-preview-value');
-      const title = '満点: ' + appliedMax
-        + ' / 対象外の数: ' + excl
-        + ' / 総合評価: ' + (pct != null ? pct.toFixed(1) : '—')
-        + ' / ランク: ' + rank
-        + ' / これまでのランク: ' + oldRank
-        + (measuredPct != null
-          ? ((planMeasure && planMeasure.source === 'public') ? '（公開情報）' : '（実測）')
-          : ((planMeasure && planMeasure.source === 'public') ? '（公開情報の暫定値）' : '（いまは暫定値です）'));
-      summaryTd.title = title;
-      summaryTd.setAttribute('aria-label', title);
-    });
-    window.evaluation_scale = 'pct100-v2';
   }
 
   function renderEvalv2Preview() {
