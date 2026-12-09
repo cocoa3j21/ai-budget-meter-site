@@ -3404,13 +3404,6 @@
     return 'no_monthly';
   }
 
-  function evalv2PreviewBandHeaderLabel(band) {
-    if (band.bandLabel === '実測（要同意）') {
-      return '持ち・トークン（実測・45%）';
-    }
-    return band.bandLabel;
-  }
-
   function evalv2PreviewMetricShortLabel(rowLabel) {
     if (typeof rowLabel !== 'string') return '—';
     const paren = rowLabel.indexOf(' (');
