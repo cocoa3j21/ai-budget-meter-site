@@ -232,6 +232,101 @@
     return cell.score;
   }
 
+  /** metrics_v2 未読込時のフォールバックでも同じ補正を使う（移行スクリプトと同一係数） */
+  const EVALV2_QUOTA_STATUS_FACTOR = {
+    quantitative_limited: { stability: 1.0, contract: 1.0 },
+    dynamic_fair_use: { stability: 0.7, contract: 0.85 }
+  };
+  const EVALV2_CONTINUITY_RULE_FACTOR = {
+    short_rolling_with_limits_or_no_fallback: 1.0,
+    rolling_5h: 1.0,
+    daily_reset: 1.0,
+    weekly_reset: 0.85,
+    monthly_quota_exhaustion: 0.6,
+    monthly_reset: 0.6
+  };
+  const EVALV2_FLEX_FLAGS = ['autonomous_agent', 'ide_integration', 'execution_support'];
+
+  function evalv2QuotaStatusFactor(evalInfo, metric) {
+    const quota = evalInfo && evalInfo.scores && evalInfo.scores.quota;
+    const status = quota && typeof quota.status === 'string' ? quota.status : null;
+    const table = EVALV2_QUOTA_STATUS_FACTOR[status];
+    if (!table) return 1.0;
+    return typeof table[metric] === 'number' ? table[metric] : 1.0;
+  }
+
+  function evalv2RuleFactor(evalInfo) {
+    const cont = evalInfo && evalInfo.scores && evalInfo.scores.continuity;
+    const rule = cont && typeof cont.rule === 'string' ? cont.rule.trim().toLowerCase() : '';
+    if (!rule) return 1.0;
+    if (EVALV2_CONTINUITY_RULE_FACTOR[rule] != null) return EVALV2_CONTINUITY_RULE_FACTOR[rule];
+    if (rule.indexOf('short_rolling') === 0 || rule.indexOf('daily') !== -1) return 1.0;
+    if (rule.indexOf('weekly') !== -1) return 0.85;
+    if (rule.indexOf('monthly') !== -1) return 0.6;
+    return 1.0;
+  }
+
+  /** fit.features の supported 件数 / 3。判定できるフラグが無ければ null */
+  function evalv2FlexRatio(evalInfo) {
+    const fit = evalInfo && evalInfo.scores && evalInfo.scores.fit;
+    const feats = fit && fit.features;
+    if (!feats || typeof feats !== 'object') return null;
+    let supported = 0;
+    let known = 0;
+    EVALV2_FLEX_FLAGS.forEach((key) => {
+      const v = feats[key];
+      if (typeof v === 'boolean') {
+        known += 1;
+        if (v) supported += 1;
+        return;
+      }
+      if (typeof v === 'string') {
+        const lv = v.trim().toLowerCase();
+        if (lv === 'supported' || lv === 'yes' || lv === 'true') {
+          known += 1;
+          supported += 1;
+        } else if (lv === 'unknown' || lv === 'n/a' || lv === '') {
+          // 判定不能は分母に入れない（未確認を非対応として扱わない）
+        } else {
+          known += 1;
+        }
+      }
+    });
+    return known ? supported / EVALV2_FLEX_FLAGS.length : null;
+  }
+
+  /** 適用済みキャンペーンの削減率(0〜1)。campaign / campaign_evaluation の両方の savings_yen を見る */
+  function evalv2TierSavingsRatio(evalInfo) {
+    const evaluation = (evalInfo && evalInfo.campaign_evaluation && typeof evalInfo.campaign_evaluation === 'object')
+      ? evalInfo.campaign_evaluation : null;
+    const holders = [];
+    if (evalInfo && evalInfo.campaign) holders.push(evalInfo.campaign);
+    if (evaluation && evaluation.campaign) holders.push(evaluation.campaign);
+    if (evaluation) holders.push(evaluation);
+    let savings = null;
+    for (let i = 0; i < holders.length; i++) {
+      const holder = holders[i];
+      if (!holder || typeof holder !== 'object') continue;
+      const applied = holder.applied;
+      if (applied && typeof applied.savings_yen === 'number' && applied.savings_yen > 0) {
+        savings = applied.savings_yen;
+        break;
+      }
+      if (typeof holder.savings_yen === 'number' && holder.savings_yen > 0) {
+        savings = holder.savings_yen;
+        break;
+      }
+    }
+    if (savings == null) return null;
+    let base = evalInfo && typeof evalInfo.cost_90d_yen === 'number' ? evalInfo.cost_90d_yen : null;
+    if ((base == null || base <= 0) && evaluation
+      && typeof evaluation.cost_90d_yen === 'number' && evaluation.cost_90d_yen > 0) {
+      base = evaluation.cost_90d_yen + savings;
+    }
+    if (base == null || base <= 0) return null;
+    return Math.max(0, Math.min(1, savings / (base * 0.25)));
+  }
+
   function evalv2MetricValue(evalInfo, plan, shortLabel, maxVal, tabId) {
     if (maxVal == null) return null;
     if (!evalInfo || evalInfo.is_pending) return null;
@@ -245,17 +340,28 @@
     switch (shortLabel) {
       case '持ち': ratio = rQuota; break;
       case 'トークン': ratio = rQuota; break;
-      case '回復周期': ratio = rCont; break;
+      case '回復周期': ratio = rCont != null ? rCont * evalv2RuleFactor(evalInfo) : null; break;
       case '効率': ratio = rPay; break;
       case 'モデル性能': ratio = rFit; break;
-      case '安定性': ratio = rCont; break;
-      case '契約': ratio = rPay; break;
-      case '柔軟性': ratio = rFit; break;
-      case 'セール':
+      case '安定性':
+        ratio = rCont != null ? rCont * evalv2QuotaStatusFactor(evalInfo, 'stability') : null;
+        break;
+      case '契約':
+        ratio = rPay != null ? rPay * evalv2QuotaStatusFactor(evalInfo, 'contract') : null;
+        break;
+      case '柔軟性': {
+        const flex = evalv2FlexRatio(evalInfo);
+        ratio = flex != null ? flex : rFit;
+        break;
+      }
+      case 'セール': {
+        const savingsRatio = evalv2TierSavingsRatio(evalInfo);
+        if (savingsRatio != null) { ratio = savingsRatio; break; }
         if (plan && plan.deal && typeof plan.deal.hasDeal === 'boolean') {
           return plan.deal.hasDeal ? maxVal : 0;
         }
         return null;
+      }
       case '特典': {
         // metrics_v2 が無い場合は payment と fit の重み付き平均を暫定値にする
         if (rPay != null && rFit != null) ratio = (rPay + rFit) / 2;
@@ -267,6 +373,75 @@
     }
     if (ratio == null) return null;
     return Math.round(ratio * maxVal * 100) / 100;
+  }
+
+  /**
+   * 10項目セルの根拠テキスト（表示専用）。metrics_v2.evidence だけを参照し、採点計算には使わない。
+   * metrics_v2 未読込・保留プランでは空文字を返すので、従来の title がそのまま残る。
+   */
+  const EVALV2_EVIDENCE_AXIS_BY_LABEL = {
+    '持ち': 'quota',
+    'トークン': 'quota',
+    '回復周期': 'continuity',
+    '効率': 'payment',
+    'モデル性能': 'fit',
+    '安定性': 'continuity',
+    '契約': 'payment',
+    '特典': 'payment',
+    'セール': 'payment',
+    '柔軟性': 'fit'
+  };
+
+  function evalv2ClipText(text, limit) {
+    const s = typeof text === 'string' ? text : '';
+    if (!limit || s.length <= limit) return s;
+    return s.slice(0, limit) + '…';
+  }
+
+  function evalv2EvidenceDetail(evalInfo, shortLabel) {
+    const ev = evalInfo && evalInfo.metrics_v2 && evalInfo.metrics_v2.evidence;
+    if (!ev || typeof ev !== 'object') return '';
+    const parts = [];
+    if ((shortLabel === '安定性' || shortLabel === '契約') && ev.quota_status) {
+      parts.push('quota.status: ' + ev.quota_status);
+    }
+    if (shortLabel === '回復周期' && ev.continuity_rule) {
+      parts.push('continuity.rule: ' + ev.continuity_rule);
+    }
+    if (shortLabel === '柔軟性' && ev.fit_features && typeof ev.fit_features === 'object') {
+      const f = ev.fit_features;
+      const ja = { supported: '対応', unknown: '未確認', not_supported: '非対応' };
+      const pick = (v) => ja[v] || v || '—';
+      parts.push('features: 自律=' + pick(f.autonomous_agent)
+        + ' / IDE=' + pick(f.ide_integration)
+        + ' / 実行=' + pick(f.execution_support));
+    }
+    if (shortLabel === 'セール' && typeof ev.campaign_savings_yen === 'number') {
+      parts.push('削減額(90日): ' + ev.campaign_savings_yen + '円');
+    }
+    if ((shortLabel === '効率' || shortLabel === '契約') && ev.budget && ev.budget.is_over_budget_90d === true) {
+      parts.push('90日予算: 超過');
+    }
+    if (shortLabel === '契約' && ev.budget && typeof ev.budget === 'object') {
+      if (typeof ev.budget.upfront_payment_yen === 'number') {
+        parts.push('前払い: ' + ev.budget.upfront_payment_yen + '円');
+      }
+      if (typeof ev.budget.minimum_total_yen === 'number') {
+        parts.push('最低総額: ' + ev.budget.minimum_total_yen + '円');
+      }
+    }
+    const axis = EVALV2_EVIDENCE_AXIS_BY_LABEL[shortLabel];
+    const notes = (ev.axis_notes && typeof ev.axis_notes === 'object') ? ev.axis_notes : {};
+    const quotes = (ev.quotes && typeof ev.quotes === 'object') ? ev.quotes : {};
+    if (axis && notes[axis]) parts.push('根拠: ' + evalv2ClipText(notes[axis], 180));
+    if (axis && quotes[axis]) parts.push('公式: ' + evalv2ClipText(quotes[axis], 220));
+    return parts.join(' / ');
+  }
+
+  /** セルの title に証跡を後置する（保留・未読込時は base のみ） */
+  function evalv2CellTitle(evalInfo, shortLabel, baseText) {
+    const detail = (evalInfo && !evalInfo.is_pending) ? evalv2EvidenceDetail(evalInfo, shortLabel) : '';
+    return baseText + (detail ? ' / ' + detail : '');
   }
 
   /**
@@ -311,13 +486,13 @@
             if (val == null) {
               td.textContent = '—';
               td.classList.add('evalv2-preview-pending');
-              td.title = (col.title || col.header) + '：換算不能（未取得）';
+              td.title = evalv2CellTitle(evalInfo, col.header, (col.title || col.header) + '：換算不能（未取得）');
             } else {
               td.textContent = String(Math.round(val * 100) / 100);
               td.classList.add('evalv2-preview-value');
-              td.title = (col.title || col.header) + (isMeasured
+              td.title = evalv2CellTitle(evalInfo, col.header, (col.title || col.header) + (isMeasured
                 ? (rowSource === 'public' ? '：公開情報（OpenRouter等・暫定）' : '：実測（measure_summary）')
-                : '：旧4軸からの暫定換算（実測ではありません）');
+                : '：旧4軸からの暫定換算（実測ではありません）'));
             }
           });
           const summaryTd = cells[columns.length];
@@ -3399,11 +3574,11 @@
       v.textContent = val == null ? '—' : String(Math.round(val * 100) / 100);
       item.appendChild(lab);
       item.appendChild(v);
-      item.title = (col.title || col.header) + (val == null
+      item.title = evalv2CellTitle(evalInfo, col.header, (col.title || col.header) + (val == null
         ? '：未取得'
         : (isMeasured
           ? (rowSource === 'public' ? '：公開情報（OpenRouter等・暫定）' : '：実測（measure_summary）')
-          : '：旧4軸からの暫定換算'));
+          : '：旧4軸からの暫定換算')));
       pack.appendChild(item);
     });
   }
@@ -3566,13 +3741,13 @@
         if (val == null) {
           td.textContent = '—';
           td.classList.add('evalv2-preview-pending');
-          td.title = (col.title || col.header) + '：未取得';
+          td.title = evalv2CellTitle(evalInfo, col.header, (col.title || col.header) + '：未取得');
         } else {
           td.textContent = String(Math.round(val * 100) / 100);
           td.classList.add('evalv2-preview-value');
-          td.title = (col.title || col.header) + (isMeasured
+          td.title = evalv2CellTitle(evalInfo, col.header, (col.title || col.header) + (isMeasured
             ? (rowSource === 'public' ? '：公開情報（OpenRouter等・暫定）' : '：実測（measure_summary）')
-            : '：旧4軸からの暫定換算');
+            : '：旧4軸からの暫定換算'));
         }
       });
       const summaryTd = cells[cols.length];
