@@ -27,13 +27,21 @@
   #evalv2-single-table-wrap col.evalv2-col-plan { width: 34%; }
   #evalv2-single-table-wrap col.evalv2-col-sum { width: 16%; }
 }
+
+/* タブ切替時の横揺れ防止: スクロールバーの出現・消失で幅が変わらないようにする */
+html { scrollbar-gutter: stable; }
 #evalv2-single-table-wrap .evalv2-review-line + .evalv2-review-line { border-top: 1px dashed var(--color-border); margin-top: 3px; padding-top: 3px; }
 #evalv2-single-table-wrap .evalv2-plan-price { font-size: 0.8em; color: var(--color-text-muted); font-weight: 400; }
-#evalv2-single-table-wrap .evalv2-metric-item { display: inline-flex; flex-wrap: wrap; min-width: 0; gap: 2px 4px; align-items: baseline; }
+#evalv2-single-table-wrap .evalv2-metric-item { display: inline-flex; flex-wrap: wrap; min-width: 0; gap: 2px 4px; align-items: flex-start; min-height: 2.5em; }
 #evalv2-single-table-wrap .evalv2-metric-label { color: var(--color-text-muted); font-size: 0.85em; }
 #evalv2-single-table-wrap .evalv2-metric-value { font-weight: 600; }
 #evalv2-preview-section.evalv2-single-mode .evalv2-preview-band-pane,
 #evalv2-preview-section.evalv2-single-mode .evalv2-preview-common-section { display: none; }
+
+@media (max-width: 640px) {
+  /* スマホは縦の余白を詰めるため、確保した高さを解除する */
+  #evalv2-single-table-wrap .evalv2-metric-item { min-height: auto; }
+}
 
 :root {
 

@@ -3461,7 +3461,14 @@
         setEvalv2PreviewActiveBandTab(tabId);
         evalv2ActiveTab = tabId;
         if (EVALV2_BAND_DISPLAY_MODE === 'axis-provisional') {
+          // タブ切替で行の高さが変わっても、読んでいた位置が飛ばないようにする
+          const preservedY = window.scrollY;
           renderEvalv2SingleTable(tabId);
+          if (typeof window.requestAnimationFrame === 'function') {
+            window.requestAnimationFrame(() => window.scrollTo(0, preservedY));
+          } else {
+            window.scrollTo(0, preservedY);
+          }
         }
       });
     });
