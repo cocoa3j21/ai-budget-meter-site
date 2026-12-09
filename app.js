@@ -266,6 +266,24 @@
     unknown: '回復のしかたが未確認'
   };
 
+  /** 表の列見出しは短縮表記（詳細はツールチップで補う）。内部キーは変更しない */
+  const EVALV2_METRIC_TABLE_LABEL = {
+    '持ち': '回数',
+    'トークン': '量',
+    '回復周期': '回復',
+    '効率': '料金',
+    'モデル性能': '機能',
+    '安定性': '安定',
+    '契約': '契約',
+    '特典': '特典',
+    'セール': 'セール',
+    '柔軟性': '柔軟'
+  };
+
+  function evalv2TableMetric(header) {
+    return EVALV2_METRIC_TABLE_LABEL[header] || evalv2PlainMetric(header);
+  }
+
   function evalv2PlainMetric(header) {
     return EVALV2_METRIC_PLAIN_LABEL[header] || header;
   }
@@ -3632,7 +3650,7 @@
       item.className = 'evalv2-metric-item';
       const lab = document.createElement('span');
       lab.className = 'evalv2-metric-label';
-      lab.textContent = evalv2PlainMetric(col.header);
+      lab.textContent = evalv2TableMetric(col.header);
       const v = document.createElement('span');
       v.className = 'evalv2-metric-value';
       v.textContent = val == null ? '—' : String(Math.round(val * 100) / 100);
@@ -3643,6 +3661,8 @@
         : (isMeasured
           ? (rowSource === 'public' ? '：公開情報からの暫定値' : '：実測値')
           : '：いまは暫定値です')));
+      item.setAttribute('aria-label', evalv2PlainMetricTitle(col.header) + ' '
+        + (val == null ? '—' : String(Math.round(val * 100) / 100)));
       pack.appendChild(item);
     });
   }

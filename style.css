@@ -12,11 +12,14 @@
 
 /* pct100-v2 統合1テーブル（帯タブ=列切替・共通常時・グループ行） */
 #evalv2-single-table-wrap th,
-#evalv2-single-table-wrap td { padding: 6px 8px; font-size: 0.9em; white-space: nowrap; }
+#evalv2-single-table-wrap td { padding: 6px 8px; font-size: 0.9em; white-space: nowrap; overflow-wrap: anywhere; word-break: break-word; }
 #evalv2-single-table-wrap .evalv2-group-head { background: var(--color-surface-sub); font-weight: 700; }
 #evalv2-single-table-wrap tr.evalv2-group-row .evalv2-group-cell { background: var(--color-surface-sub); font-weight: 700; }
 #evalv2-single-table-wrap .evalv2-preview-sticky-col { position: sticky; left: 0; background: var(--color-surface); z-index: 1; }
 #evalv2-single-table-wrap .evalv2-review-cell { white-space: normal; }
+#evalv2-single-table-wrap .evalv2-metric-item,
+#evalv2-single-table-wrap .evalv2-metric-label,
+#evalv2-single-table-wrap .evalv2-metric-value { white-space: normal; overflow-wrap: anywhere; }
 #evalv2-single-table-wrap table { width: 100%; table-layout: fixed; }
 #evalv2-single-table-wrap col.evalv2-col-plan { width: 24%; }
 #evalv2-single-table-wrap col.evalv2-col-sum { width: 12%; }
@@ -41,6 +44,9 @@ html { scrollbar-gutter: stable; }
 @media (max-width: 640px) {
   /* スマホは縦の余白を詰めるため、確保した高さを解除する */
   #evalv2-single-table-wrap .evalv2-metric-item { min-height: auto; }
+  /* 列が多いため、狭い画面では表だけ横スクロールさせる（ページ全体ははみ出さない） */
+  #evalv2-single-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  #evalv2-single-table-wrap table { min-width: 640px; }
 }
 
 :root {
