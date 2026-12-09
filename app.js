@@ -1770,16 +1770,6 @@
   }
 
   /**
-   * APIモデルのコスパ指数（0〜100点）の算出
-   */
-  function calculateValueScore(model, yenPrice) {
-    const perf = model.performanceScore || 80;
-    const logCost = Math.log10(Math.max(yenPrice, 5)); // 最小5円ガード
-    const raw = (perf * 2.8) / (logCost + 1.2);
-    return Math.round(Math.min(99, Math.max(30, raw)));
-  }
-
-  /**
    * 定額プラン（サブスク）のコスパ指数（0〜100点）の算出
    * 5軸評価: ①実質API還元枠(25) + ②自動回復・即死耐性(10) + ③Agent×頭脳性能(35) + ④低価格性(15) + ⑤特典・割引(15)
    * ※ 一般モード（デフォルト）時は一般特典、学割ON時は学割特典スコアを採用
