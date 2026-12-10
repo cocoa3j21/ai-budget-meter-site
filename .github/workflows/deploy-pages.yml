@@ -34,6 +34,12 @@ jobs:
         run: |
           mkdir -p _site
           cp index.html app.js style.css subscriptions_tier.json subscriptions_tier_v2.json campaigns.json models_live.json deals_live.json favicon.svg measure_summary.json _site/
+          if [ -d beta-v3 ]; then
+            cp -r beta-v3 _site/
+          else
+            echo "ERROR: beta-v3 directory missing (v3 beta page)" >&2
+            exit 1
+          fi
 
       - name: Verify artifact integrity and syntax
         run: |
@@ -67,7 +73,25 @@ jobs:
           echo "=== 3. JavaScript構文の検証 ==="
           node --check _site/app.js
 
-          echo "=== 4. 許可リスト照合（不要ファイルの混入防止） ==="
+          echo "=== 4. beta-v3（本番ルートと分離） ==="
+          for bf in \
+            "beta-v3/index.html" \
+            "beta-v3/beta.js" \
+            "beta-v3/beta.css" \
+            "beta-v3/data/v3_beta.json"
+          do
+            if [ ! -s "_site/$bf" ]; then
+              echo "ERROR: Missing _site/$bf" >&2
+              exit 1
+            fi
+          done
+          python -m json.tool _site/beta-v3/data/v3_beta.json > /dev/null
+          if ! grep -q 'noindex' _site/beta-v3/index.html; then
+            echo "ERROR: beta-v3/index.html must include noindex meta" >&2
+            exit 1
+          fi
+
+          echo "=== 5. 許可リスト照合（ルート直下・本番10ファイルのみ） ==="
           FILE_COUNT=$(find _site -maxdepth 1 -type f | wc -l)
           if [ "$FILE_COUNT" -ne 10 ]; then
             echo "ERROR: Expected exactly 10 files in _site, found $FILE_COUNT" >&2
@@ -112,6 +136,8 @@ jobs:
             "http://127.0.0.1:8080/ai-budget-meter-site/deals_live.json"
             "http://127.0.0.1:8080/ai-budget-meter-site/favicon.svg"
             "http://127.0.0.1:8080/ai-budget-meter-site/measure_summary.json"
+            "http://127.0.0.1:8080/ai-budget-meter-site/beta-v3/"
+            "http://127.0.0.1:8080/ai-budget-meter-site/beta-v3/data/v3_beta.json"
           )
           for ep in "${ENDPOINTS[@]}"; do
             STATUS=$(curl -s -o /dev/null -w "%{http_code}" "$ep")
