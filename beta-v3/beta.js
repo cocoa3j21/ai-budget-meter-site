@@ -69,6 +69,13 @@
     return span;
   }
 
+  function formatV3Status(status) {
+    if (status === "scored") return "採点済み";
+    if (status === "pending") return "保留（未採点）";
+    if (status === "insufficient_inputs") return "入力不足";
+    return status || "—";
+  }
+
   function buildDetailPanel(plan, idSuffix) {
     var panel = el("div", "detail-panel");
     panel.dataset.open = "false";
@@ -76,17 +83,23 @@
 
     var dl = document.createElement("dl");
     var rows = [
-      ["v3_status", plan.v3_status],
+      ["評価状況", formatV3Status(plan.v3_status)],
       ["柱A", formatPillar(plan.pillar_a)],
       ["柱B", formatPillar(plan.pillar_b)],
       ["柱C", formatPillar(plan.pillar_c)],
       [
-        "missing_inputs",
+        "不足している入力",
         plan.missing_inputs && plan.missing_inputs.length
           ? plan.missing_inputs.join(", ")
           : "なし",
       ],
     ];
+    if (plan.v3_status === "pending") {
+      rows.splice(1, 0, [
+        "未採点の理由",
+        "公式情報不足のため v2 / v3 未採点",
+      ]);
+    }
     rows.forEach(function (pair) {
       var dt = el("dt", null, pair[0]);
       var dd = el("dd", null, pair[1]);
@@ -108,11 +121,11 @@
     host.textContent = "";
 
     var table = el("table", "rank-table");
-    table.setAttribute("aria-label", "v3暫定ランキング");
+    table.setAttribute("aria-label", "v3暫定試算一覧");
 
     var thead = document.createElement("thead");
     var headRow = document.createElement("tr");
-    ["プラン", "提供元", "月額", "v3%", "ランク", "詳細"].forEach(function (h) {
+    ["プラン", "提供元", "月額", "総合%", "ランク", "詳細"].forEach(function (h) {
       headRow.appendChild(el("th", null, h));
     });
     thead.appendChild(headRow);
@@ -123,10 +136,6 @@
       var tr = document.createElement("tr");
       var nameCell = el("td", "col-name");
       nameCell.appendChild(el("strong", null, plan.plan_name || plan.plan_id));
-      if (plan.evidence_note) {
-        var deskNote = el("div", "evidence-note detail-desktop", plan.evidence_note);
-        nameCell.appendChild(deskNote);
-      }
       tr.appendChild(nameCell);
       tr.appendChild(el("td", null, plan.provider || "—"));
       tr.appendChild(el("td", null, formatPrice(plan.price_usd)));

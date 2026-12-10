@@ -40,6 +40,25 @@ a {
   color: var(--link);
 }
 
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 1000;
+  padding: 0.75rem 1rem;
+  background: var(--beta-accent);
+  color: #1a1208;
+  font-weight: 600;
+  text-decoration: none;
+  border-radius: 0 0 6px 0;
+}
+
+.skip-link:focus {
+  left: 0;
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}
+
 .beta-header {
   padding: 1rem 1.25rem 1.25rem;
   border-bottom: 1px solid var(--border);
@@ -280,10 +299,6 @@ a {
 @media (max-width: 640px) {
   .meta-list div {
     grid-template-columns: 1fr;
-  }
-
-  .rank-table .evidence-note.detail-desktop {
-    display: none;
   }
 
   .detail-toggle {

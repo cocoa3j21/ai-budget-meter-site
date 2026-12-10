@@ -4,18 +4,20 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex,nofollow" />
-    <title>β版 v3ランキング | AI Budget Meter</title>
+    <title>β版 v3試算一覧 | AI Budget Meter</title>
     <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="beta.css" />
   </head>
   <body>
+    <a class="skip-link" href="#plan-table">プラン一覧へスキップ</a>
     <header class="beta-header">
       <div class="beta-header__row">
         <span class="beta-pill" aria-label="ベータ版">β</span>
-        <h1>pct100-v3 試算ランキング</h1>
+        <h1>β版 v3試算一覧</h1>
       </div>
       <p class="beta-warn" role="note">
-        このページはβ版です。<strong>v3は暫定指標</strong>で、本番の
+        このページはβ版です。<strong>正式な順位ではありません。</strong>
+        <strong>v3は暫定指標</strong>で、本番の
         <strong>v2ランク・4軸点数と直接比較できません。</strong>
       </p>
       <p class="beta-nav">
@@ -48,7 +50,7 @@
           <thead>
             <tr>
               <th>ランク</th>
-              <th>総合%（total_percent_v3）</th>
+              <th>総合%</th>
             </tr>
           </thead>
           <tbody>
@@ -66,7 +68,7 @@
         </p>
       </section>
 
-      <section class="beta-table-section" aria-labelledby="rank-heading">
+      <section class="beta-table-section" aria-labelledby="rank-heading" id="plan-table">
         <h2 id="rank-heading">プラン一覧（v3暫定）</h2>
         <div class="table-scroll" id="table-host">
           <p class="loading">データを読み込み中…</p>
