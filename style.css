@@ -690,7 +690,9 @@ body.dark-theme .exchange-rate-summary:hover {
 
   background: transparent;
 
-  border: none;
+  border: 1px solid transparent;
+
+  box-sizing: border-box;
 
   padding: 6px 14px;
 
