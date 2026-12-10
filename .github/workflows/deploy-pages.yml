@@ -119,7 +119,7 @@ jobs:
       - name: Run subpath smoke test
         run: |
           mkdir -p /tmp/smoke_root/ai-budget-meter-site
-          cp _site/* /tmp/smoke_root/ai-budget-meter-site/
+          cp -a _site/. /tmp/smoke_root/ai-budget-meter-site/
 
           python3 -m http.server 8080 --directory /tmp/smoke_root > /dev/null 2>&1 &
           SERVER_PID=$!
