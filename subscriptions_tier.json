@@ -64,7 +64,10 @@
     "https://www.kimi.com/en/help/membership/membership-pricing",
     "https://www.kimi.com/code/docs/en/kimi-code/membership.html",
     "https://www.kimi.com/code/docs/en/kimi-code-cli/guides/getting-started.html",
-    "https://www.kimi.com/code/docs/en/kimi-code-for-vscode/getting-started.html"
+    "https://www.kimi.com/code/docs/en/kimi-code-for-vscode/getting-started.html",
+    "https://www.alibabacloud.com/help/ja/model-studio/token-plan-personal-overview",
+    "https://www.alibabacloud.com/help/en/model-studio/token-plan-personal-overview",
+    "https://www.alibabacloud.com/help/ja/model-studio/token-plan-usage-quota"
   ],
   "plans": [
     {
@@ -413,7 +416,10 @@
     },
     {
       "plan_id": "cursor-plus",
-      "plan_name": "Cursor Plus (The X Subscription)",
+      "plan_name": "The X Subscription Plus",
+      "provider": "X / Grok",
+      "description": "The X Subscription Plus（$8/月）。Grok / X Subscription の共有 AI 利用枠（Grok Chat・Build・Bot 等）。週次で allowance がリセット。枯渇時は top-ups または週次回復待ち。",
+      "notes": "Cursor IDE 単体の料金プランではない。料金・利用枠の一次出典は https://grok.com/pricing（2026-12-10 確認）。C2 根拠は同ページ FAQ。",
       "evaluation_profile": "日本の一般個人が月5,000円以内でAIコーディング作業を任せる用途",
       "rank": "B",
       "is_pending": false,
@@ -474,6 +480,7 @@
       },
       "history": [],
       "source_urls": [
+        "https://grok.com/pricing",
         "https://cursor.com/help/account-and-billing/pricing",
         "https://cursor.com/docs/agent/overview.md"
       ],
@@ -481,7 +488,7 @@
       "price_usd": 8.0,
       "price_jpy": null,
       "verification_records": {
-        "target_plan_name": "Cursor Plus (The X Subscription)",
+        "target_plan_name": "The X Subscription Plus",
         "fetched_at": "2026-11-14T10:00:00Z",
         "currency_basis": "USD表示 (Plus $8/mo - 年払い$80/yr)",
         "quotes": {
@@ -952,7 +959,10 @@
     },
     {
       "plan_id": "cursor-premium",
-      "plan_name": "Cursor Premium (The X Subscription)",
+      "plan_name": "The X Subscription Premium",
+      "provider": "X / Grok",
+      "description": "The X Subscription Premium（$30/月）。Plus の約 4 倍の利用枠。Grok / X Subscription の共有 AI 利用枠。週次で allowance がリセット。枯渇時は top-ups または週次回復待ち。",
+      "notes": "Cursor IDE 単体の料金プランではない。料金・利用枠の一次出典は https://grok.com/pricing（2026-12-10 確認）。C2 根拠は同ページ FAQ。",
       "evaluation_profile": "日本の一般個人が月5,000円以内でAIコーディング作業を任せる用途",
       "rank": "C",
       "is_pending": false,
@@ -1006,6 +1016,7 @@
       },
       "history": [],
       "source_urls": [
+        "https://grok.com/pricing",
         "https://cursor.com/help/account-and-billing/pricing",
         "https://cursor.com/docs/agent/overview.md"
       ],
@@ -1013,7 +1024,7 @@
       "price_usd": 30.0,
       "price_jpy": null,
       "verification_records": {
-        "target_plan_name": "Cursor Premium (The X Subscription)",
+        "target_plan_name": "The X Subscription Premium",
         "fetched_at": "2026-11-14T10:00:00Z",
         "currency_basis": "USD表示 (Premium $30/mo)",
         "quotes": {
@@ -1042,7 +1053,10 @@
     },
     {
       "plan_id": "cursor-pro",
-      "plan_name": "Cursor Pro (Legacy・既存契約者向け)",
+      "plan_name": "Cursor Pro (Legacy)",
+      "provider": "Anysphere / Cursor IDE",
+      "description": "Legacy Cursor IDE Pro（$20/月）。新規契約不可・既存契約者向け。The X Subscription（Grok）とは別体系。",
+      "notes": "X Subscription のプランではない。grok.com/pricing は出典に含めない。C2 cursor_x_subscription_topoff の対象外。",
       "evaluation_profile": "日本の一般個人が月5,000円以内でAIコーディング作業を任せる用途",
       "rank": "—",
       "is_pending": true,
@@ -1209,6 +1223,362 @@
       },
       "verified_at": "2026-10-22T15:18:00Z",
       "scored_at": "2026-11-19T08:35:26.550651+00:00",
+      "campaign_evaluation": null
+    },
+    {
+      "plan_id": "alibaba-token-lite",
+      "plan_name": "Alibaba Token Plan Lite (Personal)",
+      "provider": "Alibaba Cloud",
+      "description": "Model Studio Token Plan Personal Edition（$6/月・月間 20,000 クレジット）。クレジット統一課金。枯渇時は使用量パック（20,000クレジット/パック、最大5）で追加可能。",
+      "notes": "シンガポールリージョンのみ・全世界デプロイ（越境転送あり）。APIはコーディング/エージェントツール内利用が目的（バッチ/独自バックエンドは禁止）。",
+      "evaluation_profile": "日本の一般個人が月5,000円以内でAIコーディング作業を任せる用途",
+      "rank": "B",
+      "is_pending": false,
+      "total_score": 65.49,
+      "cost_90d_yen": 2790.0,
+      "campaign_status": "none",
+      "scores": {
+        "payment": {
+          "score": 28.49,
+          "max": 35.0,
+          "cost_90d_yen": 2790.0,
+          "note": "公式表示価格（USD/月・税・手数料別）を指定為替155で換算した90日概算。"
+        },
+        "quota": {
+          "score": 10.0,
+          "max": 30.0,
+          "status": "dynamic_fair_use",
+          "label": "月間20,000クレジット（モデル別消費）",
+          "note": "月間クォータ 20,000 クレジット（公式）。モデル・ツールにより消費量は変動するため dynamic_fair_use 10点。枯渇後は使用量パック購入可（https://www.alibabacloud.com/help/ja/model-studio/token-plan-personal-overview）"
+        },
+        "fit": {
+          "score": 25.0,
+          "max": 25.0,
+          "features": {
+            "autonomous_agent": "supported",
+            "ide_integration": "supported",
+            "execution_support": "supported"
+          },
+          "exclusions": [
+            "許可範囲外の自動化バッチ/API（公式禁止）"
+          ],
+          "note": "Claude Code・Grok Build・Qwen Code・Qoder・OpenClaw 等のコーディングツール互換（公式）。"
+        },
+        "continuity": {
+          "score": 2.0,
+          "max": 10.0,
+          "rule": "monthly_quota_exhaustion",
+          "reason": "月次クレジット付与。枯渇後は使用量パックで追加課金して継続（公式）。",
+          "continued_features": [
+            "usage_pack_purchase"
+          ]
+        }
+      },
+      "budget": {
+        "is_over_budget_90d": false,
+        "cost_90d_yen": 2790.0,
+        "upfront_payment_yen": null,
+        "minimum_total_yen": null,
+        "note": "90日概算が予算15,000円以内であっても、月ごとの請求額が5,000円以内とは断定しません"
+      },
+      "pending_reasons": [],
+      "campaign": {
+        "status": "none",
+        "applied": null
+      },
+      "history": [],
+      "source_urls": [
+        "https://www.alibabacloud.com/help/ja/model-studio/token-plan-personal-overview",
+        "https://www.alibabacloud.com/help/ja/model-studio/token-plan-usage-quota"
+      ],
+      "currency": "USD",
+      "price_usd": 6.0,
+      "price_jpy": null,
+      "verification_records": {
+        "target_plan_name": "Alibaba Token Plan Lite (Personal)",
+        "fetched_at": "2026-12-10T12:00:00Z",
+        "currency_basis": "USD $6/mo（Help 2026-12-08）",
+        "quotes": {
+          "payment": "$6/month, 20,000 credits/month (https://www.alibabacloud.com/help/ja/model-studio/token-plan-personal-overview)",
+          "quota": "Monthly quota 20,000 credits; usage packs 20,000 credits (https://www.alibabacloud.com/help/ja/model-studio/token-plan-personal-overview)",
+          "fit": "Compatible with Claude Code, Grok Build, Qwen Code (https://www.alibabacloud.com/help/ja/model-studio/token-plan-personal-overview)",
+          "continuity": "Monthly credits; usage packs when exhausted (https://www.alibabacloud.com/help/ja/model-studio/token-plan-personal-overview)"
+        }
+      },
+      "work_capacity": {
+        "hours_summary": "月間20,000クレジット（実効作業量はモデル依存）",
+        "cycle_type": "monthly",
+        "detail_hint": "シンガポールリージョン・コーディングツール内利用が前提。"
+      },
+      "verified_at": "2026-12-10T00:00:00Z",
+      "scored_at": "2026-12-10T12:00:00Z",
+      "campaign_evaluation": null
+    },
+    {
+      "plan_id": "alibaba-token-essential",
+      "plan_name": "Alibaba Token Plan Essential (Personal)",
+      "provider": "Alibaba Cloud",
+      "description": "Model Studio Token Plan Personal Edition（$10/月・月間 45,000 クレジット）。クレジット統一課金。枯渇時は使用量パック（20,000クレジット/パック、最大5）で追加可能。",
+      "notes": "シンガポールリージョンのみ・全世界デプロイ（越境転送あり）。APIはコーディング/エージェントツール内利用が目的（バッチ/独自バックエンドは禁止）。",
+      "evaluation_profile": "日本の一般個人が月5,000円以内でAIコーディング作業を任せる用途",
+      "rank": "B",
+      "is_pending": false,
+      "total_score": 61.15,
+      "cost_90d_yen": 4650.0,
+      "campaign_status": "none",
+      "scores": {
+        "payment": {
+          "score": 24.15,
+          "max": 35.0,
+          "cost_90d_yen": 4650.0,
+          "note": "公式表示価格（USD/月・税・手数料別）を指定為替155で換算した90日概算。"
+        },
+        "quota": {
+          "score": 10.0,
+          "max": 30.0,
+          "status": "dynamic_fair_use",
+          "label": "月間45,000クレジット（モデル別消費）",
+          "note": "月間クォータ 45,000 クレジット（公式）。モデル・ツールにより消費量は変動するため dynamic_fair_use 10点。枯渇後は使用量パック購入可（https://www.alibabacloud.com/help/ja/model-studio/token-plan-personal-overview）"
+        },
+        "fit": {
+          "score": 25.0,
+          "max": 25.0,
+          "features": {
+            "autonomous_agent": "supported",
+            "ide_integration": "supported",
+            "execution_support": "supported"
+          },
+          "exclusions": [
+            "許可範囲外の自動化バッチ/API（公式禁止）"
+          ],
+          "note": "Claude Code・Grok Build・Qwen Code・Qoder・OpenClaw 等のコーディングツール互換（公式）。"
+        },
+        "continuity": {
+          "score": 2.0,
+          "max": 10.0,
+          "rule": "monthly_quota_exhaustion",
+          "reason": "月次クレジット付与。枯渇後は使用量パックで追加課金して継続（公式）。",
+          "continued_features": [
+            "usage_pack_purchase"
+          ]
+        }
+      },
+      "budget": {
+        "is_over_budget_90d": false,
+        "cost_90d_yen": 4650.0,
+        "upfront_payment_yen": null,
+        "minimum_total_yen": null,
+        "note": "90日概算が予算15,000円以内であっても、月ごとの請求額が5,000円以内とは断定しません"
+      },
+      "pending_reasons": [],
+      "campaign": {
+        "status": "none",
+        "applied": null
+      },
+      "history": [],
+      "source_urls": [
+        "https://www.alibabacloud.com/help/ja/model-studio/token-plan-personal-overview",
+        "https://www.alibabacloud.com/help/ja/model-studio/token-plan-usage-quota"
+      ],
+      "currency": "USD",
+      "price_usd": 10.0,
+      "price_jpy": null,
+      "verification_records": {
+        "target_plan_name": "Alibaba Token Plan Essential (Personal)",
+        "fetched_at": "2026-12-10T12:00:00Z",
+        "currency_basis": "USD $10/mo（Help 2026-12-08）",
+        "quotes": {
+          "payment": "$10/month, 45,000 credits/month (https://www.alibabacloud.com/help/ja/model-studio/token-plan-personal-overview)",
+          "quota": "Monthly quota 45,000 credits; usage packs 20,000 credits (https://www.alibabacloud.com/help/ja/model-studio/token-plan-personal-overview)",
+          "fit": "Compatible with Claude Code, Grok Build, Qwen Code (https://www.alibabacloud.com/help/ja/model-studio/token-plan-personal-overview)",
+          "continuity": "Monthly credits; usage packs when exhausted (https://www.alibabacloud.com/help/ja/model-studio/token-plan-personal-overview)"
+        }
+      },
+      "work_capacity": {
+        "hours_summary": "月間45,000クレジット（実効作業量はモデル依存）",
+        "cycle_type": "monthly",
+        "detail_hint": "シンガポールリージョン・コーディングツール内利用が前提。"
+      },
+      "verified_at": "2026-12-10T00:00:00Z",
+      "scored_at": "2026-12-10T12:00:00Z",
+      "campaign_evaluation": null
+    },
+    {
+      "plan_id": "alibaba-token-standard",
+      "plan_name": "Alibaba Token Plan Standard (Personal)",
+      "provider": "Alibaba Cloud",
+      "description": "Model Studio Token Plan Personal Edition（$18/月・月間 80,000 クレジット）。クレジット統一課金。枯渇時は使用量パック（20,000クレジット/パック、最大5）で追加可能。",
+      "notes": "シンガポールリージョンのみ・全世界デプロイ（越境転送あり）。APIはコーディング/エージェントツール内利用が目的（バッチ/独自バックエンドは禁止）。",
+      "evaluation_profile": "日本の一般個人が月5,000円以内でAIコーディング作業を任せる用途",
+      "rank": "C",
+      "is_pending": false,
+      "total_score": 52.47,
+      "cost_90d_yen": 8370.0,
+      "campaign_status": "none",
+      "scores": {
+        "payment": {
+          "score": 15.47,
+          "max": 35.0,
+          "cost_90d_yen": 8370.0,
+          "note": "公式表示価格（USD/月・税・手数料別）を指定為替155で換算した90日概算。"
+        },
+        "quota": {
+          "score": 10.0,
+          "max": 30.0,
+          "status": "dynamic_fair_use",
+          "label": "月間80,000クレジット（モデル別消費）",
+          "note": "月間クォータ 80,000 クレジット（公式）。モデル・ツールにより消費量は変動するため dynamic_fair_use 10点。枯渇後は使用量パック購入可（https://www.alibabacloud.com/help/ja/model-studio/token-plan-personal-overview）"
+        },
+        "fit": {
+          "score": 25.0,
+          "max": 25.0,
+          "features": {
+            "autonomous_agent": "supported",
+            "ide_integration": "supported",
+            "execution_support": "supported"
+          },
+          "exclusions": [
+            "許可範囲外の自動化バッチ/API（公式禁止）"
+          ],
+          "note": "Claude Code・Grok Build・Qwen Code・Qoder・OpenClaw 等のコーディングツール互換（公式）。"
+        },
+        "continuity": {
+          "score": 2.0,
+          "max": 10.0,
+          "rule": "monthly_quota_exhaustion",
+          "reason": "月次クレジット付与。枯渇後は使用量パックで追加課金して継続（公式）。",
+          "continued_features": [
+            "usage_pack_purchase"
+          ]
+        }
+      },
+      "budget": {
+        "is_over_budget_90d": false,
+        "cost_90d_yen": 8370.0,
+        "upfront_payment_yen": null,
+        "minimum_total_yen": null,
+        "note": "90日概算が予算15,000円以内であっても、月ごとの請求額が5,000円以内とは断定しません"
+      },
+      "pending_reasons": [],
+      "campaign": {
+        "status": "none",
+        "applied": null
+      },
+      "history": [],
+      "source_urls": [
+        "https://www.alibabacloud.com/help/ja/model-studio/token-plan-personal-overview",
+        "https://www.alibabacloud.com/help/ja/model-studio/token-plan-usage-quota"
+      ],
+      "currency": "USD",
+      "price_usd": 18.0,
+      "price_jpy": null,
+      "verification_records": {
+        "target_plan_name": "Alibaba Token Plan Standard (Personal)",
+        "fetched_at": "2026-12-10T12:00:00Z",
+        "currency_basis": "USD $18/mo（Help 2026-12-08）",
+        "quotes": {
+          "payment": "$18/month, 80,000 credits/month (https://www.alibabacloud.com/help/ja/model-studio/token-plan-personal-overview)",
+          "quota": "Monthly quota 80,000 credits; usage packs 20,000 credits (https://www.alibabacloud.com/help/ja/model-studio/token-plan-personal-overview)",
+          "fit": "Compatible with Claude Code, Grok Build, Qwen Code (https://www.alibabacloud.com/help/ja/model-studio/token-plan-personal-overview)",
+          "continuity": "Monthly credits; usage packs when exhausted (https://www.alibabacloud.com/help/ja/model-studio/token-plan-personal-overview)"
+        }
+      },
+      "work_capacity": {
+        "hours_summary": "月間80,000クレジット（実効作業量はモデル依存）",
+        "cycle_type": "monthly",
+        "detail_hint": "シンガポールリージョン・コーディングツール内利用が前提。"
+      },
+      "verified_at": "2026-12-10T00:00:00Z",
+      "scored_at": "2026-12-10T12:00:00Z",
+      "campaign_evaluation": null
+    },
+    {
+      "plan_id": "alibaba-token-pro",
+      "plan_name": "Alibaba Token Plan Pro (Personal)",
+      "provider": "Alibaba Cloud",
+      "description": "Model Studio Token Plan Personal Edition（$43/月・月間 200,000 クレジット）。クレジット統一課金。枯渇時は使用量パック（20,000クレジット/パック、最大5）で追加可能。",
+      "notes": "シンガポールリージョンのみ・全世界デプロイ（越境転送あり）。APIはコーディング/エージェントツール内利用が目的（バッチ/独自バックエンドは禁止）。",
+      "evaluation_profile": "日本の一般個人が月5,000円以内でAIコーディング作業を任せる用途",
+      "rank": "C",
+      "is_pending": false,
+      "total_score": 37.0,
+      "cost_90d_yen": 19995.0,
+      "campaign_status": "none",
+      "scores": {
+        "payment": {
+          "score": 0.0,
+          "max": 35.0,
+          "cost_90d_yen": 19995.0,
+          "note": "公式表示価格（USD/月・税・手数料別）を指定為替155で換算した90日概算。"
+        },
+        "quota": {
+          "score": 10.0,
+          "max": 30.0,
+          "status": "dynamic_fair_use",
+          "label": "月間200,000クレジット（モデル別消費）",
+          "note": "月間クォータ 200,000 クレジット（公式）。モデル・ツールにより消費量は変動するため dynamic_fair_use 10点。枯渇後は使用量パック購入可（https://www.alibabacloud.com/help/ja/model-studio/token-plan-personal-overview）"
+        },
+        "fit": {
+          "score": 25.0,
+          "max": 25.0,
+          "features": {
+            "autonomous_agent": "supported",
+            "ide_integration": "supported",
+            "execution_support": "supported"
+          },
+          "exclusions": [
+            "許可範囲外の自動化バッチ/API（公式禁止）"
+          ],
+          "note": "Claude Code・Grok Build・Qwen Code・Qoder・OpenClaw 等のコーディングツール互換（公式）。"
+        },
+        "continuity": {
+          "score": 2.0,
+          "max": 10.0,
+          "rule": "monthly_quota_exhaustion",
+          "reason": "月次クレジット付与。枯渇後は使用量パックで追加課金して継続（公式）。",
+          "continued_features": [
+            "usage_pack_purchase"
+          ]
+        }
+      },
+      "budget": {
+        "is_over_budget_90d": true,
+        "cost_90d_yen": 19995.0,
+        "upfront_payment_yen": null,
+        "minimum_total_yen": null,
+        "note": "90日概算が予算15,000円以内であっても、月ごとの請求額が5,000円以内とは断定しません"
+      },
+      "pending_reasons": [],
+      "campaign": {
+        "status": "none",
+        "applied": null
+      },
+      "history": [],
+      "source_urls": [
+        "https://www.alibabacloud.com/help/ja/model-studio/token-plan-personal-overview",
+        "https://www.alibabacloud.com/help/ja/model-studio/token-plan-usage-quota"
+      ],
+      "currency": "USD",
+      "price_usd": 43.0,
+      "price_jpy": null,
+      "verification_records": {
+        "target_plan_name": "Alibaba Token Plan Pro (Personal)",
+        "fetched_at": "2026-12-10T12:00:00Z",
+        "currency_basis": "USD $43/mo（Help 2026-12-08）",
+        "quotes": {
+          "payment": "$43/month, 200,000 credits/month (https://www.alibabacloud.com/help/ja/model-studio/token-plan-personal-overview)",
+          "quota": "Monthly quota 200,000 credits; usage packs 20,000 credits (https://www.alibabacloud.com/help/ja/model-studio/token-plan-personal-overview)",
+          "fit": "Compatible with Claude Code, Grok Build, Qwen Code (https://www.alibabacloud.com/help/ja/model-studio/token-plan-personal-overview)",
+          "continuity": "Monthly credits; usage packs when exhausted (https://www.alibabacloud.com/help/ja/model-studio/token-plan-personal-overview)"
+        }
+      },
+      "work_capacity": {
+        "hours_summary": "月間200,000クレジット（実効作業量はモデル依存）",
+        "cycle_type": "monthly",
+        "detail_hint": "シンガポールリージョン・コーディングツール内利用が前提。"
+      },
+      "verified_at": "2026-12-10T00:00:00Z",
+      "scored_at": "2026-12-10T12:00:00Z",
       "campaign_evaluation": null
     }
   ]
