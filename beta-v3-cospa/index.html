@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <link
+      rel="canonical"
+      href="https://cocoa3j21.github.io/ai-budget-meter-site/beta-v3-cospa/"
+    />
+    <title>β版 v3コスパ番付（参考） | AI Budget Meter</title>
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="style.css?v=20261210a" />
+  </head>
+  <body>
+    <a class="skip-link" href="#plan-table">コスパ番付へスキップ</a>
+    <header class="beta-header">
+      <div class="beta-header__row">
+        <span class="beta-pill" aria-label="ベータ版">β</span>
+        <h1>β版 v3コスパ番付（参考）</h1>
+      </div>
+      <p class="beta-warn" role="note">
+        このページはβ版の<strong>コスパ番付（参考値）</strong>です。<strong>正式な順位ではありません。</strong>
+        並びは<strong>総合%（コスパ）降順のみ</strong>です（帯タブ・高性能タブはありません）。
+        v3は暫定指標で、本番の
+        <strong>v2ランク・4軸点数と直接比較できません。</strong>
+      </p>
+      <p class="beta-nav">
+        <a href="../index.html">← 本番 v2 比較表へ戻る</a>
+        <span aria-hidden="true"> · </span>
+        <a href="../beta-v3/index.html">v3試算番付（参考）β</a>
+      </p>
+    </header>
+
+    <main class="beta-main">
+      <section class="beta-meta" aria-labelledby="meta-heading">
+        <h2 id="meta-heading" class="visually-hidden">データ概要</h2>
+        <dl class="meta-list">
+          <div>
+            <dt>最終更新（分析JSON）</dt>
+            <dd id="meta-updated">—</dd>
+          </div>
+          <div>
+            <dt>データ件数</dt>
+            <dd id="meta-counts">—</dd>
+          </div>
+          <div>
+            <dt>採点プロファイル</dt>
+            <dd id="meta-profile">—</dd>
+          </div>
+          <div>
+            <dt>ランク尺度</dt>
+            <dd>v3: S〜F（下表参照・表示のみ）</dd>
+          </div>
+          <div>
+            <dt>並び順</dt>
+            <dd>採点済みを総合%降順（コスパのみ）</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="beta-scale" aria-labelledby="scale-heading">
+        <h2 id="scale-heading">S〜F スケール（v3・β専用）</h2>
+        <table class="scale-table">
+          <thead>
+            <tr>
+              <th>ランク</th>
+              <th>総合%</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>S</td><td>≥ 90%</td></tr>
+            <tr><td>A</td><td>≥ 80%</td></tr>
+            <tr><td>B</td><td>≥ 70%</td></tr>
+            <tr><td>C</td><td>≥ 60%</td></tr>
+            <tr><td>D</td><td>≥ 50%</td></tr>
+            <tr><td>E</td><td>≥ 40%</td></tr>
+            <tr><td>F</td><td>&lt; 40%</td></tr>
+          </tbody>
+        </table>
+        <p class="scale-note">
+          本番 v2 比較表のランクは <strong>A≥75 / B≥60 / それ以外 C</strong>（4段階）です。境界も字母も異なります。
+          コスパ番付では字母は<strong>ソートに使わず</strong>、参考表示です。
+        </p>
+      </section>
+
+      <section class="beta-table-section" aria-labelledby="rank-heading" id="plan-table">
+        <h2 id="rank-heading">v3コスパ番付（参考）</h2>
+        <p class="table-scroll-hint" role="note">横にスクロールできます</p>
+        <div class="table-scroll" id="table-host">
+          <p class="loading">データを読み込み中…</p>
+        </div>
+      </section>
+
+      <section class="beta-footnote" role="note">
+        <p>
+          データ出典: pct100-v3 分析（analysis_only・provisional）。本番
+          <code>subscriptions_tier.json</code> は変更していません。
+        </p>
+      </section>
+    </main>
+
+    <script src="app.js?v=20261210a" defer></script>
+  </body>
+</html>

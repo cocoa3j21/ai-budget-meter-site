@@ -40,6 +40,12 @@ jobs:
             echo "ERROR: beta-v3 directory missing (v3 beta page)" >&2
             exit 1
           fi
+          if [ -d beta-v3-cospa ]; then
+            cp -r beta-v3-cospa _site/
+          else
+            echo "ERROR: beta-v3-cospa directory missing (v3 cospa beta page)" >&2
+            exit 1
+          fi
 
       - name: Verify artifact integrity and syntax
         run: |
@@ -91,6 +97,25 @@ jobs:
             exit 1
           fi
 
+          echo "=== 4b. beta-v3-cospa（本番ルートと分離） ==="
+          for bf in \
+            "beta-v3-cospa/index.html" \
+            "beta-v3-cospa/app.js" \
+            "beta-v3-cospa/style.css" \
+            "beta-v3-cospa/data/v3_beta.json"
+          do
+            if [ ! -s "_site/$bf" ]; then
+              echo "ERROR: Missing _site/$bf" >&2
+              exit 1
+            fi
+          done
+          python -m json.tool _site/beta-v3-cospa/data/v3_beta.json > /dev/null
+          node --check _site/beta-v3-cospa/app.js
+          if ! grep -q 'noindex' _site/beta-v3-cospa/index.html; then
+            echo "ERROR: beta-v3-cospa/index.html must include noindex meta" >&2
+            exit 1
+          fi
+
           echo "=== 5. 許可リスト照合（ルート直下・本番10ファイルのみ） ==="
           FILE_COUNT=$(find _site -maxdepth 1 -type f | wc -l)
           if [ "$FILE_COUNT" -ne 10 ]; then
@@ -138,6 +163,9 @@ jobs:
             "http://127.0.0.1:8080/ai-budget-meter-site/measure_summary.json"
             "http://127.0.0.1:8080/ai-budget-meter-site/beta-v3/index.html"
             "http://127.0.0.1:8080/ai-budget-meter-site/beta-v3/data/v3_beta.json"
+            "http://127.0.0.1:8080/ai-budget-meter-site/beta-v3-cospa/index.html"
+            "http://127.0.0.1:8080/ai-budget-meter-site/beta-v3-cospa/app.js"
+            "http://127.0.0.1:8080/ai-budget-meter-site/beta-v3-cospa/data/v3_beta.json"
           )
           for ep in "${ENDPOINTS[@]}"; do
             STATUS=$(curl -s -o /dev/null -w "%{http_code}" "$ep")
