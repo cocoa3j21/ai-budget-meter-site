@@ -1,0 +1,9 @@
+# pct100-v2 自動生成の中間ファイル（コミットしない）
+*.public.json
+measure_summary.json.public.json
+
+# ローカル一時・依存
+.tmp_*
+node_modules/
+.env
+.env.*
