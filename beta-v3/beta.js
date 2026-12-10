@@ -140,7 +140,7 @@
     host.textContent = "";
 
     var table = el("table", "rank-table");
-    table.setAttribute("aria-label", "v3暫定試算一覧");
+    table.setAttribute("aria-label", "v3試算番付（参考）");
 
     var thead = document.createElement("thead");
     var headRow = document.createElement("tr");
