@@ -1,0 +1,212 @@
+(function () {
+  "use strict";
+
+  var RANK_ORDER = { S: 0, A: 1, B: 2, C: 3, D: 4, E: 5, F: 6 };
+  var DATA_URL = "data/v3_beta.json";
+
+  function formatDate(iso) {
+    if (!iso) return "—";
+    try {
+      var d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return iso;
+      return d.toLocaleString("ja-JP", {
+        timeZone: "Asia/Tokyo",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+    } catch (e) {
+      return iso;
+    }
+  }
+
+  function formatPct(n) {
+    if (n == null || Number.isNaN(n)) return "—";
+    return Number(n).toFixed(1) + "%";
+  }
+
+  function formatPillar(n) {
+    if (n == null || Number.isNaN(n)) return "—";
+    return Number(n).toFixed(1);
+  }
+
+  function formatPrice(n) {
+    if (n == null || Number.isNaN(n)) return "—";
+    return "$" + Number(n).toFixed(n % 1 === 0 ? 0 : 2);
+  }
+
+  function comparePlans(a, b) {
+    var pendingA = a.v3_status === "pending";
+    var pendingB = b.v3_status === "pending";
+    if (pendingA && !pendingB) return 1;
+    if (!pendingA && pendingB) return -1;
+    if (pendingA && pendingB) {
+      return (a.plan_name || "").localeCompare(b.plan_name || "", "ja");
+    }
+    var ra = RANK_ORDER[a.rank_v3] != null ? RANK_ORDER[a.rank_v3] : 99;
+    var rb = RANK_ORDER[b.rank_v3] != null ? RANK_ORDER[b.rank_v3] : 99;
+    if (ra !== rb) return ra - rb;
+    var pa = a.total_percent_v3 != null ? a.total_percent_v3 : -1;
+    var pb = b.total_percent_v3 != null ? b.total_percent_v3 : -1;
+    return pb - pa;
+  }
+
+  function el(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text != null) node.textContent = text;
+    return node;
+  }
+
+  function rankBadge(rank, status) {
+    if (status === "pending") {
+      return el("span", "rank-badge rank-badge--pending", "未評価");
+    }
+    var r = rank || "—";
+    var span = el("span", "rank-badge rank-badge--" + r, r);
+    return span;
+  }
+
+  function buildDetailPanel(plan, idSuffix) {
+    var panel = el("div", "detail-panel");
+    panel.dataset.open = "false";
+    panel.id = "detail-" + idSuffix;
+
+    var dl = document.createElement("dl");
+    var rows = [
+      ["v3_status", plan.v3_status],
+      ["柱A", formatPillar(plan.pillar_a)],
+      ["柱B", formatPillar(plan.pillar_b)],
+      ["柱C", formatPillar(plan.pillar_c)],
+      [
+        "missing_inputs",
+        plan.missing_inputs && plan.missing_inputs.length
+          ? plan.missing_inputs.join(", ")
+          : "なし",
+      ],
+    ];
+    rows.forEach(function (pair) {
+      var dt = el("dt", null, pair[0]);
+      var dd = el("dd", null, pair[1]);
+      dl.appendChild(dt);
+      dl.appendChild(dd);
+    });
+    panel.appendChild(dl);
+
+    if (plan.evidence_note) {
+      var note = el("p", "evidence-note", plan.evidence_note);
+      panel.appendChild(note);
+    }
+    return panel;
+  }
+
+  function renderTable(plans) {
+    var host = document.getElementById("table-host");
+    if (!host) return;
+    host.textContent = "";
+
+    var table = el("table", "rank-table");
+    table.setAttribute("aria-label", "v3暫定ランキング");
+
+    var thead = document.createElement("thead");
+    var headRow = document.createElement("tr");
+    ["プラン", "提供元", "月額", "v3%", "ランク", "詳細"].forEach(function (h) {
+      headRow.appendChild(el("th", null, h));
+    });
+    thead.appendChild(headRow);
+    table.appendChild(thead);
+
+    var tbody = document.createElement("tbody");
+    plans.forEach(function (plan, index) {
+      var tr = document.createElement("tr");
+      var nameCell = el("td", "col-name");
+      nameCell.appendChild(el("strong", null, plan.plan_name || plan.plan_id));
+      if (plan.evidence_note) {
+        var deskNote = el("div", "evidence-note detail-desktop", plan.evidence_note);
+        nameCell.appendChild(deskNote);
+      }
+      tr.appendChild(nameCell);
+      tr.appendChild(el("td", null, plan.provider || "—"));
+      tr.appendChild(el("td", null, formatPrice(plan.price_usd)));
+      tr.appendChild(
+        el(
+          "td",
+          null,
+          plan.v3_status === "pending" ? "—" : formatPct(plan.total_percent_v3)
+        )
+      );
+      var rankCell = el("td", null);
+      rankCell.appendChild(rankBadge(plan.rank_v3, plan.v3_status));
+      tr.appendChild(rankCell);
+
+      var detailCell = el("td", null);
+      var panel = buildDetailPanel(plan, String(index));
+      if (window.matchMedia("(min-width: 641px)").matches) {
+        panel.dataset.open = "true";
+      }
+
+      var btn = el("button", "detail-toggle", "詳細を表示");
+      btn.type = "button";
+      btn.setAttribute("aria-expanded", "false");
+      btn.setAttribute("aria-controls", panel.id);
+      btn.addEventListener("click", function () {
+        var open = panel.dataset.open === "true";
+        panel.dataset.open = open ? "false" : "true";
+        btn.setAttribute("aria-expanded", open ? "false" : "true");
+        btn.textContent = open ? "詳細を表示" : "詳細を閉じる";
+      });
+
+      detailCell.appendChild(btn);
+      detailCell.appendChild(panel);
+      tr.appendChild(detailCell);
+
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+    host.appendChild(table);
+  }
+
+  function setMeta(data) {
+    var updated = document.getElementById("meta-updated");
+    var counts = document.getElementById("meta-counts");
+    if (updated) updated.textContent = formatDate(data.generated_at);
+    if (counts && data.summary) {
+      counts.textContent =
+        "scored " +
+        data.summary.v3_scored_count +
+        " / pending " +
+        data.summary.pending_plan_count +
+        "（全 " +
+        data.summary.plan_count +
+        "）";
+    }
+  }
+
+  function showError(msg) {
+    var host = document.getElementById("table-host");
+    if (host) {
+      host.textContent = "";
+      host.appendChild(el("p", "error", msg));
+    }
+    console.error(msg);
+  }
+
+  fetch(DATA_URL)
+    .then(function (res) {
+      if (!res.ok) throw new Error("HTTP " + res.status + " loading " + DATA_URL);
+      return res.json();
+    })
+    .then(function (data) {
+      if (!data || !Array.isArray(data.plans)) {
+        throw new Error("Invalid v3_beta.json shape");
+      }
+      setMeta(data);
+      var sorted = data.plans.slice().sort(comparePlans);
+      renderTable(sorted);
+    })
+    .catch(function (err) {
+      showError("データの読み込みに失敗しました: " + err.message);
+    });
+})();
