@@ -158,11 +158,15 @@
       return p.v3_status === "pending";
     });
     var rowIndex = 0;
+    var zebraIdx = 0;
 
     function appendPlanRow(plan) {
       var tr = document.createElement("tr");
+      var zebraClass = zebraIdx % 2 === 0 ? "row--zebra-even" : "row--zebra-odd";
+      zebraIdx += 1;
+      tr.className = zebraClass;
       if (plan.v3_status === "pending") {
-        tr.className = "row--pending";
+        tr.classList.add("row--pending");
       }
       var nameCell = el("td", "col-name");
       nameCell.appendChild(el("strong", null, plan.plan_name || plan.plan_id));
