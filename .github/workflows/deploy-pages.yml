@@ -136,7 +136,7 @@ jobs:
             "http://127.0.0.1:8080/ai-budget-meter-site/deals_live.json"
             "http://127.0.0.1:8080/ai-budget-meter-site/favicon.svg"
             "http://127.0.0.1:8080/ai-budget-meter-site/measure_summary.json"
-            "http://127.0.0.1:8080/ai-budget-meter-site/beta-v3/"
+            "http://127.0.0.1:8080/ai-budget-meter-site/beta-v3/index.html"
             "http://127.0.0.1:8080/ai-budget-meter-site/beta-v3/data/v3_beta.json"
           )
           for ep in "${ENDPOINTS[@]}"; do
