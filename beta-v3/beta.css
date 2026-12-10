@@ -198,6 +198,32 @@ a {
   background: rgba(255, 255, 255, 0.03);
 }
 
+.rank-table tbody tr.row--pending {
+  background: rgba(46, 56, 72, 0.55);
+}
+
+.rank-table tbody tr.row--pending:hover {
+  background: rgba(46, 56, 72, 0.75);
+}
+
+.rank-table tr.pending-section-label .pending-section-label__cell {
+  padding: 0.65rem 0.75rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+  background: #243044;
+  border-top: 2px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.plan-sub-label {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--warn-text);
+}
+
 .rank-table .col-name {
   min-width: 10rem;
 }

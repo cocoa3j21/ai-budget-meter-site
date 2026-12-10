@@ -76,6 +76,19 @@
     return status || "—";
   }
 
+  var X_SUBSCRIPTION_IDS = { "cursor-plus": true, "cursor-premium": true };
+
+  function displayProvider(plan) {
+    var pid = plan.plan_id;
+    if (pid === "cursor-pro") {
+      return "Anysphere / Cursor IDE（Legacy・参考）";
+    }
+    if (X_SUBSCRIPTION_IDS[pid]) {
+      return plan.provider || "X / Grok";
+    }
+    return plan.provider || "—";
+  }
+
   function buildDetailPanel(plan, idSuffix) {
     var panel = el("div", "detail-panel");
     panel.dataset.open = "false";
@@ -98,6 +111,12 @@
       rows.splice(1, 0, [
         "未採点の理由",
         "公式情報不足のため v2 / v3 未採点",
+      ]);
+    }
+    if (plan.plan_id === "cursor-pro") {
+      rows.splice(1, 0, [
+        "プランの位置づけ",
+        "Cursor IDE の旧プラン（The X Subscription とは別製品）",
       ]);
     }
     rows.forEach(function (pair) {
@@ -132,12 +151,28 @@
     table.appendChild(thead);
 
     var tbody = document.createElement("tbody");
-    plans.forEach(function (plan, index) {
+    var scoredPlans = plans.filter(function (p) {
+      return p.v3_status !== "pending";
+    });
+    var pendingPlans = plans.filter(function (p) {
+      return p.v3_status === "pending";
+    });
+    var rowIndex = 0;
+
+    function appendPlanRow(plan) {
       var tr = document.createElement("tr");
+      if (plan.v3_status === "pending") {
+        tr.className = "row--pending";
+      }
       var nameCell = el("td", "col-name");
       nameCell.appendChild(el("strong", null, plan.plan_name || plan.plan_id));
+      if (X_SUBSCRIPTION_IDS[plan.plan_id]) {
+        nameCell.appendChild(
+          el("span", "plan-sub-label", "Grok / X Subscription")
+        );
+      }
       tr.appendChild(nameCell);
-      tr.appendChild(el("td", null, plan.provider || "—"));
+      tr.appendChild(el("td", null, displayProvider(plan)));
       tr.appendChild(el("td", null, formatPrice(plan.price_usd)));
       tr.appendChild(
         el(
@@ -151,7 +186,8 @@
       tr.appendChild(rankCell);
 
       var detailCell = el("td", null);
-      var panel = buildDetailPanel(plan, String(index));
+      var panel = buildDetailPanel(plan, String(rowIndex));
+      rowIndex += 1;
       if (window.matchMedia("(min-width: 641px)").matches) {
         panel.dataset.open = "true";
       }
@@ -172,7 +208,24 @@
       tr.appendChild(detailCell);
 
       tbody.appendChild(tr);
-    });
+    }
+
+    scoredPlans.forEach(appendPlanRow);
+
+    if (pendingPlans.length > 0) {
+      var sep = document.createElement("tr");
+      sep.className = "pending-section-label";
+      var sepCell = el(
+        "td",
+        "pending-section-label__cell",
+        "以下は未評価（Legacy / 公式情報不足）"
+      );
+      sepCell.colSpan = 6;
+      sep.appendChild(sepCell);
+      tbody.appendChild(sep);
+      pendingPlans.forEach(appendPlanRow);
+    }
+
     table.appendChild(tbody);
     host.appendChild(table);
   }
@@ -183,9 +236,9 @@
     if (updated) updated.textContent = formatDate(data.generated_at);
     if (counts && data.summary) {
       counts.textContent =
-        "scored " +
+        "採点済み " +
         data.summary.v3_scored_count +
-        " / pending " +
+        " / 未評価 " +
         data.summary.pending_plan_count +
         "（全 " +
         data.summary.plan_count +
