@@ -844,6 +844,35 @@
     el.hidden = false;
   }
 
+  const BILLING_GROUP_LABELS = {
+    'x-subscription': {
+      title: 'The X Subscription',
+      description: 'Grok / X Subscription の料金体系（Cursor IDE 単体ではありません）。柱C 根拠の一次出典: grok.com/pricing'
+    },
+    'cursor-ide-legacy': {
+      title: 'Cursor IDE (Legacy)',
+      description: '旧 Cursor Pro（$20）。The X Subscription とは別体系・新規契約不可。'
+    },
+    'alibaba-token-plan': {
+      title: 'Alibaba Token Plan (Personal)',
+      description: 'Alibaba Cloud Model Studio。シンガポールリージョン・クレジット制（公式ヘルプ参照）。'
+    }
+  };
+
+  function planMatchesSubSearch(plan, rawQuery) {
+    const q = (rawQuery || '').trim().toLowerCase();
+    if (!q) return true;
+    const hay = [
+      plan.name,
+      plan.provider,
+      plan.productSubLabel,
+      plan.legacyNote,
+      ...(Array.isArray(plan.searchKeywords) ? plan.searchKeywords : [])
+    ].filter(Boolean).join(' ').toLowerCase();
+    const tokens = q.split(/\s+/).filter(Boolean);
+    return tokens.every((t) => hay.includes(t));
+  }
+
   // サブスク区分フィルタ判定（一覧の絞り込みと分類ボタンの件数計算で共用）
   function planMatchesSubTier(plan, key) {
     if (key === 'agent-all') return Boolean(plan.hasAgent);
@@ -1286,76 +1315,95 @@
     },
     {
       id: 'cursor-plus',
-      name: 'Cursor Plus (The X Subscription)',
-      provider: 'Anysphere',
+      name: 'The X Subscription Plus',
+      provider: 'X / Grok',
+      productSubLabel: 'Grok / X Subscription',
+      productDisclaimer: '※ Cursor IDE 単体の料金プランではありません。The X Subscription（Grok）の Plus 段です。',
+      billingGroup: 'x-subscription',
+      searchKeywords: ['Grok Plus', 'X Subscription', 'X Subscription Plus'],
+      sourceUrl: 'https://grok.com/pricing',
       priceUSD: 8,
       priceLabel: '$8 / 月',
       priceNote: '年払い $80/年（Help Docs記載）',
-      apiEquivalent: '💡 利用枠: Shared AI usage pool（Base・数値非公表・PlusではCursorモデルのみ。サードパーティモデルは含まれない）。利用枠を使い切った場合はtop-upsを購入するか、週次プールの回復を待つ（Help Docs / 2026-11-14確認）',
+      apiEquivalent: '💡 利用枠: Grok / X Subscription の共有 AI 利用枠（数値非公表）。週次で allowance リセット。枯渇時は top-ups または週次回復（grok.com/pricing FAQ / 2026-12-10）',
       tokenRefresh: {
         type: 'weekly',
         badge: '📅 週次回復制 (Shared pool)',
-        desc: '公式ヘルプに基づき毎週回復する利用プール（Shared AI usage pool）。回復量は量未確認。利用枠を使い切った場合はtop-upsを購入するか、週次プールの回復を待つ（Help Docs / 2026-11-14確認）'
+        desc: 'grok.com/pricing FAQ: allowance refreshes weekly。枯渇時は top-ups または週次回復待ち。'
       },
       scoreBreakdown: { quota: 10, refresh: 3, agent: 25, price: 26.32, perk: 0 },
       tier: 'entry',
-      tierLabel: '💻 コーディング特化 ($8)',
+      tierLabel: '📦 The X Subscription ($8)',
       planGroup: 'coding-agent',
       category: 'coding',
       hasAgent: true,
-      agentBadge: '🤖 エディター内Agent（Cursor独自モデル）',
-      agentDesc: 'エディター内のAgentは利用可。除外されるのは Auto / Cloud Agents（別機能）/ Automations / Bugbot / Origin / サードパーティモデル（公式）',
+      agentBadge: '🤖 Grok Build / エディター内 Agent',
+      agentDesc: 'Grok Build（ターミナル）等と共有プール。Plus 段では Auto / Cloud Agents / サードパーティモデルは除外（公式ヘルプ参照）',
       models: 'Grok 4.7 / Grok 4.6 / Grok 4.5 / Composer 2.5（Fast off・medium effort 固定）',
-      features: 'Cursor モデルの週次プールを最安値で使える新規向けエントリープラン',
-      target: 'まず安価に Cursor のモデルを使いたい新規ユーザー',
-      badge: '🆕 新規向けエントリー',
+      features: 'The X Subscription のエントリー段（$8）。Grok / X の共有週次プールでコーディング用途を評価',
+      target: 'The X Subscription を最安値で使いたい新規ユーザー',
+      badge: '🆕 X Subscription エントリー',
       deal: {
         hasDeal: false,
         badge: '',
         annualDiscount: '年払い $80/年（Help Docs記載）',
         studentDiscount: '要確認',
         freeTier: 'Free $0（Limited）',
-        specialDeal: 'Auto / Cloud Agents / サードパーティモデルは非対応（Premium 以上で利用可）'
+        specialDeal: 'Auto / Cloud Agents / サードパーティモデルは非対応（Premium 以上で利用可）',
+        sourceUrl: 'https://grok.com/pricing',
+        confirmedAt: '2026-12-10',
+        verificationNote: '料金表・FAQ は grok.com/pricing（Cursor IDE 単体の証跡ではない）'
       }
     },
     {
       id: 'cursor-premium',
-      name: 'Cursor Premium (The X Subscription)',
-      provider: 'Anysphere',
+      name: 'The X Subscription Premium',
+      provider: 'X / Grok',
+      productSubLabel: 'Grok / X Subscription',
+      productDisclaimer: '※ Cursor IDE 単体の料金プランではありません。The X Subscription（Grok）の Premium 段（Plus の約 4 倍利用枠）です。',
+      billingGroup: 'x-subscription',
+      searchKeywords: ['Grok Premium', 'X Subscription', 'X Subscription Premium'],
+      sourceUrl: 'https://grok.com/pricing',
       priceUSD: 30,
       priceLabel: '$30 / 月',
       priceNote: '年払い $300/年（公式）',
-      apiEquivalent: '💡 利用枠: Cursor 独自モデル(Grok/Composer)の週次プール（Plus の4倍・数値は非公表・Claude/GPT/Gemini は含まれない）',
+      apiEquivalent: '💡 利用枠: Grok / X Subscription の共有週次プール（Plus の約 4 倍・数値非公表）。top-ups / 週次回復（grok.com/pricing FAQ）',
       tokenRefresh: {
         type: 'weekly',
         badge: '📅 週次プール制（4x Plus）',
-        desc: '全有料プランに Cursor モデル用の週次プールが付与される（公式）'
+        desc: 'Premium は Plus の約 4 倍の利用枠（grok.com/pricing）。週次 allowance リセット。'
       },
       scoreBreakdown: { quota: 10, refresh: 3, agent: 25, price: 2.45, perk: 0 },
       tier: 'standard',
-      tierLabel: '💻 コーディング特化 ($30)',
+      tierLabel: '📦 The X Subscription ($30)',
       planGroup: 'coding-agent',
       category: 'coding',
       hasAgent: true,
-      agentBadge: '🤖 Cursor Agent / Cloud Agents',
-      agentDesc: 'Auto・Cloud Agents・Automations・Bugbot・Origin・サードパーティモデルを利用可能（公式）',
+      agentBadge: '🤖 Grok Build / Cloud Agents',
+      agentDesc: 'Auto・Cloud Agents・Automations・Bugbot・Origin・サードパーティモデルを利用可能（公式ヘルプ）',
       models: 'Grok 4.7 / Grok 4.6 / Grok 4.5 / Composer 2.5 ＋ サードパーティモデル（API定価・プリペイド）',
-      features: 'Cursor の全エージェント機能とサードパーティモデルを使える上位プラン',
-      target: 'Cursor のエージェント機能をフルに使いたい開発者',
-      badge: '⚡ フル機能',
+      features: 'The X Subscription の上位段（$30）。フルエージェント機能とサードパーティモデル（別途 API 定価）',
+      target: 'The X Subscription の全機能を使いたい開発者',
+      badge: '⚡ X Subscription フル',
       deal: {
         hasDeal: false,
         badge: '',
         annualDiscount: '年払い $300/年（公式）',
         studentDiscount: '要確認',
         freeTier: 'Free $0（Limited）',
-        specialDeal: 'サードパーティモデルは API 定価でプリペイドクレジットから支払い'
+        specialDeal: 'サードパーティモデルは API 定価でプリペイドクレジットから支払い',
+        sourceUrl: 'https://grok.com/pricing',
+        confirmedAt: '2026-12-10',
+        verificationNote: '4x more usage compared to Plus は grok.com/pricing で確認'
       }
     },
     {
       id: 'cursor-pro',
-      name: 'Cursor Pro (Legacy・既存契約者向け)',
-      provider: 'Anysphere',
+      name: 'Cursor Pro (Legacy)',
+      provider: 'Anysphere / Cursor IDE',
+      legacyNote: '※ Legacy Cursor IDE（The X Subscription ではありません）',
+      billingGroup: 'cursor-ide-legacy',
+      searchKeywords: ['Cursor Pro Legacy', 'Legacy Cursor IDE', 'Cursor IDE Legacy'],
       priceUSD: 20,
       priceLabel: '$20 / 月',
       priceNote: '新規契約不可（既存契約者のみ維持）',
@@ -1367,7 +1415,7 @@
       },
       scoreBreakdown: { quota: 19, refresh: 9, agent: 35, price: 10, perkGeneral: 11, perkStudent: 12, perk: 11 },
       tier: 'standard',
-      tierLabel: '💻 コーディング特化 (Legacy)',
+      tierLabel: '💻 Cursor IDE (Legacy)',
       planGroup: 'coding-agent',
       category: 'coding',
       hasAgent: true,
@@ -1388,6 +1436,118 @@
         confirmedAt: '2026-11-16',
         verificationNote: '2026-11-16 Help Docs/Pricing一次確認: 年払$192・14日間トライアル・学生割引の公式記載なし=要確認。切替利用は2プール制/on-demandで裏付け'
       }
+    },
+    {
+      id: 'alibaba-token-lite',
+      name: 'Alibaba Token Plan Lite (Personal)',
+      provider: 'Alibaba Cloud',
+      productSubLabel: 'Token Plan · Model Studio',
+      productDisclaimer: '※ シンガポールリージョンのみ。コーディングツール内利用が前提（公式）。越境データ転送あり。',
+      billingGroup: 'alibaba-token-plan',
+      searchKeywords: ['Alibaba Token Plan', 'Token Plan Lite', 'Model Studio', 'Qwen Code'],
+      sourceUrl: 'https://www.alibabacloud.com/help/ja/model-studio/token-plan-personal-overview',
+      priceUSD: 6,
+      priceLabel: '$6 / 月',
+      priceNote: '新規ユーザー期間限定 $3/月（公式・要確認）',
+      apiEquivalent: '💡 利用枠: 月間 20,000 クレジット。枯渇時は使用量パック（20,000/パック、最大5）',
+      tokenRefresh: { type: 'monthly', badge: '📅 月次クレジット', desc: '月次クォータ。使用量パックで追加可能（追加課金）。' },
+      scoreBreakdown: { quota: 10, refresh: 2, agent: 25, price: 28.49, perk: 0 },
+      tier: 'entry',
+      tierLabel: '☁️ Token Plan ($6)',
+      planGroup: 'coding-agent',
+      category: 'coding',
+      hasAgent: true,
+      agentBadge: '🤖 コーディングツール互換',
+      agentDesc: 'Claude Code / Grok Build / Qwen Code / Qoder / OpenClaw 等（公式）',
+      models: 'Qwen / DeepSeek / GLM 等（Model Studio・クレジット消費）',
+      features: 'Personal Edition ライト。月 20,000 クレジット',
+      target: '低価格で Model Studio クレジットを試したい開発者',
+      badge: '🆕 Lite',
+      deal: { hasDeal: false, badge: '', sourceUrl: 'https://www.alibabacloud.com/help/ja/model-studio/token-plan-personal-overview', confirmedAt: '2026-12-10' }
+    },
+    {
+      id: 'alibaba-token-essential',
+      name: 'Alibaba Token Plan Essential (Personal)',
+      provider: 'Alibaba Cloud',
+      productSubLabel: 'Token Plan · Model Studio',
+      productDisclaimer: '※ シンガポールリージョンのみ。コーディングツール内利用が前提（公式）。',
+      billingGroup: 'alibaba-token-plan',
+      searchKeywords: ['Alibaba Token Plan', 'Token Plan Essential', 'Model Studio'],
+      sourceUrl: 'https://www.alibabacloud.com/help/ja/model-studio/token-plan-personal-overview',
+      priceUSD: 10,
+      priceLabel: '$10 / 月',
+      priceNote: '新規ユーザー期間限定 $5/月（公式・要確認）',
+      apiEquivalent: '💡 利用枠: 月間 45,000 クレジット',
+      tokenRefresh: { type: 'monthly', badge: '📅 月次クレジット', desc: '月次クォータ + 使用量パック' },
+      scoreBreakdown: { quota: 10, refresh: 2, agent: 25, price: 24.15, perk: 0 },
+      tier: 'entry',
+      tierLabel: '☁️ Token Plan ($10)',
+      planGroup: 'coding-agent',
+      category: 'coding',
+      hasAgent: true,
+      agentBadge: '🤖 コーディングツール互換',
+      agentDesc: 'Claude Code / Grok Build / Qwen Code 等（公式）',
+      models: 'Qwen / DeepSeek / GLM 等',
+      features: 'Personal Edition エッセンシャル。月 45,000 クレジット',
+      target: 'エージェント同時実行 2–3（公式）でバランス重視',
+      badge: '⚡ Essential',
+      deal: { hasDeal: false, badge: '', sourceUrl: 'https://www.alibabacloud.com/help/ja/model-studio/token-plan-personal-overview', confirmedAt: '2026-12-10' }
+    },
+    {
+      id: 'alibaba-token-standard',
+      name: 'Alibaba Token Plan Standard (Personal)',
+      provider: 'Alibaba Cloud',
+      productSubLabel: 'Token Plan · Model Studio',
+      productDisclaimer: '※ シンガポールリージョンのみ。コーディングツール内利用が前提（公式）。',
+      billingGroup: 'alibaba-token-plan',
+      searchKeywords: ['Alibaba Token Plan', 'Token Plan Standard', 'Model Studio'],
+      sourceUrl: 'https://www.alibabacloud.com/help/ja/model-studio/token-plan-personal-overview',
+      priceUSD: 18,
+      priceLabel: '$18 / 月',
+      priceNote: '月間 80,000 クレジット（公式）',
+      apiEquivalent: '💡 利用枠: 月間 80,000 クレジット',
+      tokenRefresh: { type: 'monthly', badge: '📅 月次クレジット', desc: '月次クォータ + 使用量パック' },
+      scoreBreakdown: { quota: 10, refresh: 2, agent: 25, price: 15.47, perk: 0 },
+      tier: 'standard',
+      tierLabel: '☁️ Token Plan ($18)',
+      planGroup: 'coding-agent',
+      category: 'coding',
+      hasAgent: true,
+      agentBadge: '🤖 コーディングツール互換',
+      agentDesc: 'Claude Code / Grok Build / Qwen Code 等（公式）',
+      models: 'Qwen / DeepSeek / GLM 等',
+      features: 'Personal Edition スタンダード。月 80,000 クレジット',
+      target: '中量のコーディングエージェント利用',
+      badge: '📦 Standard',
+      deal: { hasDeal: false, badge: '', sourceUrl: 'https://www.alibabacloud.com/help/ja/model-studio/token-plan-personal-overview', confirmedAt: '2026-12-10' }
+    },
+    {
+      id: 'alibaba-token-pro',
+      name: 'Alibaba Token Plan Pro (Personal)',
+      provider: 'Alibaba Cloud',
+      productSubLabel: 'Token Plan · Model Studio',
+      productDisclaimer: '※ シンガポールリージョンのみ。コーディングツール内利用が前提（公式）。',
+      billingGroup: 'alibaba-token-plan',
+      searchKeywords: ['Alibaba Token Plan', 'Token Plan Pro', 'Model Studio'],
+      sourceUrl: 'https://www.alibabacloud.com/help/ja/model-studio/token-plan-personal-overview',
+      priceUSD: 43,
+      priceLabel: '$43 / 月',
+      priceNote: '月間 200,000 クレジット（公式）',
+      apiEquivalent: '💡 利用枠: 月間 200,000 クレジット',
+      tokenRefresh: { type: 'monthly', badge: '📅 月次クレジット', desc: '月次クォータ + 使用量パック' },
+      scoreBreakdown: { quota: 10, refresh: 2, agent: 25, price: 0, perk: 0 },
+      tier: 'standard',
+      tierLabel: '☁️ Token Plan ($43)',
+      planGroup: 'coding-agent',
+      category: 'coding',
+      hasAgent: true,
+      agentBadge: '🤖 コーディングツール互換',
+      agentDesc: '高配額・同時実行 6–8（公式）',
+      models: 'Qwen / DeepSeek / GLM 等',
+      features: 'Personal Edition プロ。月 200,000 クレジット',
+      target: '大規模クレジットが必要な個人開発者',
+      badge: '🏆 Pro',
+      deal: { hasDeal: false, badge: '', sourceUrl: 'https://www.alibabacloud.com/help/ja/model-studio/token-plan-personal-overview', confirmedAt: '2026-12-10' }
     },
 
     // ==========================================
@@ -1645,6 +1805,7 @@
   let activeMode = 'sub'; // 'sub' (メイン) | 'api' (サブ)
   let activeSubTierFilter = 'agent-all'; // 'agent-all' | 'coding-agent' | 'native-agent' | 'entry' | 'deal' | 'chat-only'
   let activeSubSort = 'score'; // 'score' | 'price' | 'name'（既定は総合点順）
+  let activeSubSearchQuery = '';
   let includeStudentDiscount = false; // デフォルトは一般・社会人基準（学割OFF）
 
   // API価格とセール情報の同期状態・取得日時を分離管理（要件2）
@@ -1684,6 +1845,7 @@
       sectionApi: document.getElementById('section-api'),
       sectionSub: document.getElementById('section-sub'),
       subFilterTabs: document.querySelectorAll('.sub-filter-tab'),
+      subSearchInput: document.getElementById('sub-search-input'),
       subTableBody: document.getElementById('sub-table-body')
     };
   }
@@ -2570,7 +2732,9 @@
 
     // フィルタリング
     let filtered = subscriptionPlans.filter(plan => planMatchesSubTier(plan, activeSubTierFilter));
-
+    if (activeSubSearchQuery.trim()) {
+      filtered = filtered.filter((plan) => planMatchesSubSearch(plan, activeSubSearchQuery));
+    }
 
     // 確認状態によるグルーピング（要件1, 2: おすすめ順位ではなく、確認状態による区分）
     const verifiedList = filtered.filter(p => isVerifiedPlan(p));
@@ -2671,6 +2835,7 @@
     function buildPlanRow(item, isRankedGroup) {
       const { plan, evalInfo } = item;
       const tr = document.createElement('tr');
+      if (plan && plan.id) tr.setAttribute('data-plan-id', plan.id);
 
       // 4軸ラベル（旧方式 2026-10-tier-v1）。表示文言は従来と同一のまま、配点の一括管理用。
       const SUB_AXIS_LABELS = {
@@ -2685,6 +2850,7 @@
       tdName.className = 'sub-name-cell';
       const nameWrapper = document.createElement('div');
       nameWrapper.className = 'sub-name-wrapper';
+      if (plan && plan.id) nameWrapper.setAttribute('data-plan-id', plan.id);
 
       const strongName = document.createElement('strong');
       strongName.className = 'sub-plan-name';
@@ -2692,6 +2858,14 @@
       nameWrapper.appendChild(strongName);
       // textContent・コピー・読み上げでサービス名と提供元が直結しないよう半角スペースで区切る
       nameWrapper.appendChild(document.createTextNode(' '));
+
+      if (plan.productSubLabel) {
+        const subLabel = document.createElement('span');
+        subLabel.className = 'sub-product-sub-label';
+        subLabel.textContent = plan.productSubLabel;
+        nameWrapper.appendChild(subLabel);
+        nameWrapper.appendChild(document.createTextNode(' '));
+      }
 
       // 提供元はサービス名と別行に固定（モバイル項目4: 折返し任せにせず独立行ブロック化）
       const providerRow = document.createElement('div');
@@ -2957,6 +3131,7 @@
         // 4軸を開閉パネルへ入れる（初期は閉じる）
         const breakdownPanel = document.createElement('div');
         breakdownPanel.className = 'tier-breakdown-panel';
+        if (plan && plan.id) breakdownPanel.setAttribute('data-plan-id', plan.id);
 
         const breakdownToggle = document.createElement('button');
         breakdownToggle.type = 'button';
@@ -3182,7 +3357,7 @@
             cursorNote.className = 'pending-extra-note';
             cursorNote.innerHTML = '<strong>💡 プラン状況:</strong><br>' +
               '・Cursorの新料金体系移行に伴い、現在は新規受付停止（既存のみ維持）となっています。<br>' +
-              '・新規検討の方は、確定ランク対象の <strong>Cursor Plus</strong> または <strong>Cursor Premium</strong> をご覧ください。';
+              '・新規検討の方は、確定ランク対象の <strong>The X Subscription Plus</strong> または <strong>The X Subscription Premium</strong> をご覧ください。';
             pendingBox.appendChild(cursorNote);
           }
 
@@ -3195,6 +3370,19 @@
         const scoredDate2 = evalInfo.verified_at ? evalInfo.verified_at.slice(0, 10) : (evalInfo.scored_at ? evalInfo.scored_at.slice(0, 10) : '2026-10-20');
         metaDiv2.innerHTML = `<span class="tier-meta-date">📅 確認日: ${scoredDate2}</span> <span class="tier-meta-state">※ 公式表示価格の90日概算（実請求額とは異なります）／独自指標</span>`;
         breakdownPanel.appendChild(metaDiv2);
+
+        if (plan.productDisclaimer) {
+          const disc = document.createElement('div');
+          disc.className = 'sub-product-disclaimer';
+          disc.textContent = plan.productDisclaimer;
+          breakdownPanel.appendChild(disc);
+        }
+        if (plan.legacyNote) {
+          const leg = document.createElement('div');
+          leg.className = 'sub-product-disclaimer sub-legacy-note';
+          leg.textContent = plan.legacyNote;
+          breakdownPanel.appendChild(leg);
+        }
 
         // モバイルカードでは、横並びだったエージェント機能・特徴を詳細内だけに集約する。
         // 開閉パネル内に置くことで、閉じている間は行の高さに一切寄与しない。
@@ -3315,8 +3503,10 @@
     const pendingItems = items.filter(item => !item.evalInfo || item.evalInfo.is_pending);
     sortList(pendingItems);
 
+    let lastBillingGroup = null;
     function appendGroup(title, description, cssClass, groupItems) {
       if (!groupItems.length) return;
+      lastBillingGroup = null;
       const groupRow = document.createElement('tr');
       groupRow.className = `sub-group-row ${cssClass}`;
       const groupCell = document.createElement('td');
@@ -3325,7 +3515,24 @@
       groupCell.innerHTML = `<strong>${title}</strong><span class="group-header-desc">${description}</span>`;
       groupRow.appendChild(groupCell);
       frag.appendChild(groupRow);
-      groupItems.forEach(item => frag.appendChild(buildPlanRow(item, cssClass === 'ranked-group-row')));
+      groupItems.forEach((item) => {
+        const bg = item.plan.billingGroup;
+        if (bg && bg !== lastBillingGroup && BILLING_GROUP_LABELS[bg]) {
+          const info = BILLING_GROUP_LABELS[bg];
+          const subRow = document.createElement('tr');
+          subRow.className = 'sub-group-row sub-billing-group-row';
+          const subCell = document.createElement('td');
+          subCell.colSpan = 4;
+          subCell.className = 'sub-group-cell sub-billing-group-cell';
+          subCell.innerHTML = `<strong>${info.title}</strong><span class="group-header-desc">${info.description}</span>`;
+          subRow.appendChild(subCell);
+          frag.appendChild(subRow);
+          lastBillingGroup = bg;
+        } else if (!bg) {
+          lastBillingGroup = null;
+        }
+        frag.appendChild(buildPlanRow(item, cssClass === 'ranked-group-row'));
+      });
     }
     appendGroup('🎯 ランク確定プラン（独自コスパ評価・総合点順）', '【共通注記】4軸の公開情報に基づく独自指標です。各AIモデルの知能・生成コード品質は含みません。', 'ranked-group-row', rankedItems);
     appendGroup('📋 評価保留・未確認プラン（確認待ち）', '4軸のいずれかが未確認、または公式資料間で表記相違があるため、S/A/B/Cランクには含めません。', 'unverified-group-row', pendingItems);
@@ -3946,6 +4153,13 @@
     if (dom.subSortSelect) {
       dom.subSortSelect.addEventListener('change', (e) => {
         activeSubSort = e.target.value;
+        renderSubscriptions();
+      });
+    }
+
+    if (dom.subSearchInput) {
+      dom.subSearchInput.addEventListener('input', (e) => {
+        activeSubSearchQuery = e.target.value || '';
         renderSubscriptions();
       });
     }
