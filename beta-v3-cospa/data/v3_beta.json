@@ -15,7 +15,7 @@
     {
       "plan_id": "opencode-go",
       "plan_name": "OpenCode Go",
-      "provider": null,
+      "provider": "OpenCode (Anomaly)",
       "price_usd": 10.0,
       "total_percent_v3": 81.0,
       "rank_v3": "A",
@@ -28,7 +28,7 @@
     {
       "plan_id": "github-copilot",
       "plan_name": "GitHub Copilot Pro",
-      "provider": null,
+      "provider": "GitHub / Microsoft",
       "price_usd": 10.0,
       "total_percent_v3": 69.4,
       "rank_v3": "C",
@@ -41,7 +41,7 @@
     {
       "plan_id": "zai-glm-coding",
       "plan_name": "GLM Coding Plan (Lite)",
-      "provider": null,
+      "provider": "Z.ai (Zhipu AI)",
       "price_usd": 18.0,
       "total_percent_v3": 73.5,
       "rank_v3": "B",
@@ -68,7 +68,7 @@
     {
       "plan_id": "google-ai-pro",
       "plan_name": "Google AI Pro",
-      "provider": null,
+      "provider": "Google",
       "price_usd": 19.99,
       "total_percent_v3": 60.2,
       "rank_v3": "C",
@@ -81,7 +81,7 @@
     {
       "plan_id": "claude-pro",
       "plan_name": "Claude Pro",
-      "provider": null,
+      "provider": "Anthropic",
       "price_usd": 20.0,
       "total_percent_v3": 59.4,
       "rank_v3": "D",
@@ -94,7 +94,7 @@
     {
       "plan_id": "chatgpt-plus",
       "plan_name": "ChatGPT Plus",
-      "provider": null,
+      "provider": "OpenAI",
       "price_usd": 20.0,
       "total_percent_v3": 59.4,
       "rank_v3": "D",
@@ -107,7 +107,7 @@
     {
       "plan_id": "windsurf",
       "plan_name": "Windsurf Pro",
-      "provider": null,
+      "provider": "Codeium (Windsurf)",
       "price_usd": 20.0,
       "total_percent_v3": 52.4,
       "rank_v3": "D",
@@ -147,7 +147,7 @@
     {
       "plan_id": "kimi-coding",
       "plan_name": "Kimi Plus (K2 Coding枠)",
-      "provider": null,
+      "provider": "Moonshot AI",
       "price_usd": null,
       "total_percent_v3": null,
       "rank_v3": null,

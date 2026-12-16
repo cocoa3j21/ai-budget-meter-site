@@ -73,6 +73,7 @@
     {
       "plan_id": "opencode-go",
       "plan_name": "OpenCode Go",
+      "provider": "OpenCode (Anomaly)",
       "evaluation_profile": "日本の一般個人が月5,000円以内でAIコーディング作業を任せる用途",
       "rank": "A",
       "is_pending": false,
@@ -159,6 +160,7 @@
     {
       "plan_id": "github-copilot",
       "plan_name": "GitHub Copilot Pro",
+      "provider": "GitHub / Microsoft",
       "evaluation_profile": "日本の一般個人が月5,000円以内でAIコーディング作業を任せる用途",
       "rank": "B",
       "is_pending": false,
@@ -331,6 +333,7 @@
     {
       "plan_id": "zai-glm-coding",
       "plan_name": "GLM Coding Plan (Lite)",
+      "provider": "Z.ai (Zhipu AI)",
       "evaluation_profile": "日本の一般個人が月5,000円以内でAIコーディング作業を任せる用途",
       "rank": "B",
       "is_pending": false,
@@ -518,6 +521,7 @@
     {
       "plan_id": "google-ai-pro",
       "plan_name": "Google AI Pro",
+      "provider": "Google",
       "evaluation_profile": "日本の一般個人が月5,000円以内でAIコーディング作業を任せる用途",
       "rank": "C",
       "is_pending": false,
@@ -696,6 +700,7 @@
     {
       "plan_id": "claude-pro",
       "plan_name": "Claude Pro",
+      "provider": "Anthropic",
       "evaluation_profile": "日本の一般個人が月5,000円以内でAIコーディング作業を任せる用途",
       "rank": "C",
       "is_pending": false,
@@ -791,6 +796,7 @@
     {
       "plan_id": "chatgpt-plus",
       "plan_name": "ChatGPT Plus",
+      "provider": "OpenAI",
       "evaluation_profile": "日本の一般個人が月5,000円以内でAIコーディング作業を任せる用途",
       "rank": "C",
       "is_pending": false,
@@ -876,6 +882,7 @@
     {
       "plan_id": "windsurf",
       "plan_name": "Windsurf Pro",
+      "provider": "Codeium (Windsurf)",
       "evaluation_profile": "日本の一般個人が月5,000円以内でAIコーディング作業を任せる用途",
       "rank": "C",
       "is_pending": false,
@@ -1142,6 +1149,7 @@
     {
       "plan_id": "kimi-coding",
       "plan_name": "Kimi Plus (K2 Coding枠)",
+      "provider": "Moonshot AI",
       "evaluation_profile": "日本の一般個人が月5,000円以内でAIコーディング作業を任せる用途",
       "rank": "—",
       "is_pending": true,

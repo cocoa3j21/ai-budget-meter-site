@@ -142,6 +142,8 @@ def validate_document(doc: Dict[str, Any]) -> Tuple[bool, List[str]]:
         missing_keys = PLAN_REQUIRED_KEYS - set(p.keys())
         if missing_keys:
             errors.append(f"{p.get('plan_id')}: missing keys {missing_keys}")
+        if not (p.get("provider") or "").strip():
+            errors.append(f"{p.get('plan_id')}: provider missing or empty")
         status = p.get("v3_status")
         rank = p.get("rank_v3")
         if status == "pending":
