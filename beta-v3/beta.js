@@ -97,9 +97,9 @@
     var dl = document.createElement("dl");
     var rows = [
       ["評価状況", formatV3Status(plan.v3_status)],
-      ["柱A", formatPillar(plan.pillar_a)],
-      ["柱B", formatPillar(plan.pillar_b)],
-      ["柱C", formatPillar(plan.pillar_c)],
+      ["能力・価格（柱A）", formatPillar(plan.pillar_a)],
+      ["持続性・枠（柱B）", formatPillar(plan.pillar_b)],
+      ["月額契約（柱C）", formatPillar(plan.pillar_c)],
       [
         "不足している入力",
         plan.missing_inputs && plan.missing_inputs.length
